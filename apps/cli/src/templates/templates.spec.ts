@@ -53,6 +53,20 @@ describe('templates', () => {
     expect(text).toContain('"strict": false');
   });
 
+  it('extends the app config of a solution-style tsconfig (Vite)', async () => {
+    const { service, fs } = await templates({
+      'tsconfig.json': '{ "files": [], "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }] }',
+      'tsconfig.app.json': '{\n  "compilerOptions": { "jsx": "react-jsx" }\n}\n',
+      'tsconfig.node.json': '{ "compilerOptions": {} }',
+    });
+    const react = { ...project, framework: 'react' as const };
+    expect(service.solutionReferences('/project')).toEqual(['./tsconfig.app.json', './tsconfig.node.json']);
+    expect(await service.tsconfig(react, {})).toBe('updated ./tsconfig.app.json (extends @rorix/react-standards/tsconfig)');
+    expect(fs.files.get('/project/tsconfig.app.json')).toContain('"extends": "@rorix/react-standards/tsconfig"');
+    expect(fs.files.get('/project/tsconfig.node.json')).not.toContain('extends');
+    expect(fs.files.get('/project/tsconfig.json')).not.toContain('extends');
+  });
+
   it('adds only missing scripts', async () => {
     const { service, fs } = await templates({ 'package.json': '{\n  "scripts": { "lint": "custom" }\n}\n' });
     expect(service.scripts(project)).toBe('added scripts: lint:fix, typecheck');

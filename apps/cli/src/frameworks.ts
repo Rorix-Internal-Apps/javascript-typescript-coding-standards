@@ -17,7 +17,7 @@ export const PARENT: Record<Framework, Framework | null> = {
 };
 
 /** Frameworks whose standards package exists. Grows phase by phase. */
-export const AVAILABLE: ReadonlySet<Framework> = new Set<Framework>(['ts-js', 'node', 'nest']);
+export const AVAILABLE: ReadonlySet<Framework> = new Set<Framework>(['ts-js', 'node', 'nest', 'react', 'next']);
 
 export const packageName = (f: Framework): string => `@rorix/${f}-standards`;
 export const factoryName = (f: Framework): string => `${f.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())}Standards`;

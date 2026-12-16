@@ -20,7 +20,7 @@ npx @rorix/standards check
 | `standards help [command]` | Shows every command, or one command's options and examples (same as `--help`) |
 | `standards --version` | Prints the CLI version (`-V`) |
 
-Until a framework's own package is released, `init` uses its nearest base layer (for example `@rorix/ts-js-standards` for a React project) and says so.
+Until a framework's own package is released, `init` uses its nearest base layer (for example `@rorix/ts-js-standards` for a Vue project) and says so.
 
 ### `standards init`
 
@@ -33,12 +33,16 @@ Detects the framework (from `package.json`) and package manager (`packageManager
 | `-y, --yes` | Answer yes to every question (CI) |
 | `--force` | Replace existing wrapper files; shows a diff and asks first (unless `--yes`) |
 | `--no-install` | Only write files; install nothing |
+| `--fix` | After setup, apply safe auto-fixes (formatting included) to your code, like `standards fix` |
 | `--package <spec...>` | Install the standards package from these specs instead of npm, e.g. local tarballs |
 
 ```sh
 npx @rorix/standards init
 npx @rorix/standards init --yes --framework nest
+npx @rorix/standards init --force --fix   # create-next-app: replace its ESLint config, apply the formatting
 ```
+
+If the project's TypeScript is newer than typescript-eslint supports (TypeScript 7, as Vite now scaffolds), `init` installs the newest supported version (6.0) and says so.
 
 ### `standards check`
 

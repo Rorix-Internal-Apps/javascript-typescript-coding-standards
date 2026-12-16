@@ -31,8 +31,8 @@ describe('framework detection', () => {
 
   it('uses the nearest released package and honours --framework', async () => {
     expect((await detector({ 'package.json': pkg({ '@nestjs/core': '1' }) })).detect('/project')).toMatchObject({ detected: 'nest', framework: 'nest' });
-    const d = await detector({ 'package.json': pkg({ next: '1' }) });
-    expect(d.detect('/project')).toMatchObject({ detected: 'next', framework: 'ts-js' });
+    const d = await detector({ 'package.json': pkg({ vue: '1' }) });
+    expect(d.detect('/project')).toMatchObject({ detected: 'vue', framework: 'ts-js' });
     expect(d.detect('/project', { framework: 'ts-js' }).detected).toBe('ts-js');
   });
 
@@ -52,5 +52,14 @@ describe('package manager detection', () => {
   ])('%#', async (files, expected) => {
     const d = await detector(files);
     expect(d.detect('/project').pm).toBe(expected);
+  });
+});
+
+describe('install arguments', () => {
+  it('skips peer resolution only for npm, only when asked', () => {
+    const pms = new PackageManagerService(memoryFs());
+    expect(pms.addDevArgs('npm', ['a'], { skipPeers: true })).toEqual(['install', '--save-dev', '--legacy-peer-deps', 'a']);
+    expect(pms.addDevArgs('npm', ['a'])).toEqual(['install', '--save-dev', 'a']);
+    expect(pms.addDevArgs('pnpm', ['a'], { skipPeers: true })).toEqual(['add', '-D', 'a']);
   });
 });
