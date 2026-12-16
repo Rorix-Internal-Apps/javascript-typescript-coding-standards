@@ -69,6 +69,15 @@ describe('templates', () => {
     expect(fs.files.get('/project/tsconfig.json')).not.toContain('extends');
   });
 
+  it('puts the preset in an Angular root tsconfig (it has compilerOptions its references extend)', async () => {
+    const { service, fs } = await templates({
+      'tsconfig.json': '{\n  "compilerOptions": { "strict": true },\n  "files": [],\n  "references": [{ "path": "./tsconfig.app.json" }]\n}\n',
+      'tsconfig.app.json': '{ "extends": "./tsconfig.json" }',
+    });
+    expect(await service.tsconfig({ ...project, framework: 'angular' }, {})).toBe('updated tsconfig.json (extends @rorix/angular-standards/tsconfig)');
+    expect(fs.files.get('/project/tsconfig.app.json')).toBe('{ "extends": "./tsconfig.json" }');
+  });
+
   it('never replaces a tsconfig that already extends something, even with --force', async () => {
     const original = '{ "extends": "@tsconfig/strictest", "compilerOptions": { "outDir": "dist" } }';
     const { service, fs } = await templates({ 'tsconfig.json': original });
@@ -85,6 +94,10 @@ describe('templates', () => {
   it('adds only missing scripts', async () => {
     const { service, fs } = await templates({ 'package.json': '{\n  "scripts": { "lint": "custom" }\n}\n' });
     expect(service.scripts(project)).toBe('added scripts: lint:fix, typecheck');
+    expect((JSON.parse(fs.files.get('/project/package.json') ?? '') as { scripts: Record<string, string> }).scripts.typecheck).toBe('tsc --noEmit');
+    const { service: angular, fs: angularFs } = await templates({ 'package.json': '{}' });
+    angular.scripts(project, 'ngc -p ./tsconfig.app.json --noEmit');
+    expect((JSON.parse(angularFs.files.get('/project/package.json') ?? '') as { scripts: Record<string, string> }).scripts.typecheck).toBe('ngc -p ./tsconfig.app.json --noEmit');
     expect(JSON.parse(fs.files.get('/project/package.json') ?? '')).toEqual({ scripts: { 'lint': 'custom', 'lint:fix': 'eslint . --fix', 'typecheck': 'tsc --noEmit' } });
   });
 });

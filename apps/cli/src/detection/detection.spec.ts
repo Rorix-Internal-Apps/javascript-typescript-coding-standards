@@ -32,8 +32,8 @@ describe('framework detection', () => {
 
   it('uses the nearest released package and honours --framework', async () => {
     expect((await detector({ 'package.json': pkg({ '@nestjs/core': '1' }) })).detect('/project')).toMatchObject({ detected: 'nest', framework: 'nest' });
-    const d = await detector({ 'package.json': pkg({ '@angular/core': '1' }) });
-    expect(d.detect('/project')).toMatchObject({ detected: 'angular', framework: 'ts-js' });
+    const d = await detector({ 'package.json': pkg({ astro: '1' }) });
+    expect(d.detect('/project')).toMatchObject({ detected: 'astro', framework: 'ts-js' });
     expect(d.detect('/project', { framework: 'ts-js' }).detected).toBe('ts-js');
   });
 

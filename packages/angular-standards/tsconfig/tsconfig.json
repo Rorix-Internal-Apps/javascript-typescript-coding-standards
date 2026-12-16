@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "@rorix/angular-standards",
+  "extends": "@rorix/ts-js-standards/tsconfig",
+  "compilerOptions": {
+    // From the current `ng new` scaffold.
+    "target": "es2022",
+    "lib": ["es2022", "dom"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "isolatedModules": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    // The scaffold imports types like ApplicationConfig without `import type`.
+    "verbatimModuleSyntax": false
+  },
+  // Angular strict mode.
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  }
+}

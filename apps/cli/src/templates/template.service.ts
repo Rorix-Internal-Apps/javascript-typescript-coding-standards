@@ -88,14 +88,17 @@ export class TemplateService {
 
   /**
    * Creates tsconfig.json, or adds `extends` to an existing one that has none. For a solution-style
-   * tsconfig (Vite, create-vue), adds it to the referenced app config (e.g. tsconfig.app.json) instead.
+   * tsconfig without compilerOptions (Vite, create-vue), adds it to the referenced app config
+   * (e.g. tsconfig.app.json) instead.
    * Nuxt generates its tsconfig in .nuxt/, so it's left alone.
    */
   async tsconfig(project: Project, opts: WriteOptions): Promise<string> {
     if (project.framework === 'nuxt') return 'kept tsconfig.json (Nuxt generates its tsconfig in .nuxt/)';
     const preset = `${packageName(project.framework)}/tsconfig`;
     const references = this.solutionReferences(project.cwd);
-    if (references.length) {
+    // A root with compilerOptions (Angular) is the base its references extend, so the preset goes there.
+    const rootIsBase = this.fs.readJson<{ compilerOptions?: object }>(join(project.cwd, 'tsconfig.json'))?.compilerOptions !== undefined;
+    if (references.length && !rootIsBase) {
       const app = references.filter(r => /(^|[./])app\.json$|app\/tsconfig\.json$/.test(r));
       const done = app.map(r => this.addExtends(project.cwd, r, preset)).filter(Boolean);
       if (done.length) return done.join(', ');
@@ -132,12 +135,12 @@ export class TemplateService {
     });
   }
 
-  /** Adds lint/lint:fix/typecheck scripts that don't exist yet. */
-  scripts(project: Project): string {
+  /** Adds lint/lint:fix/typecheck scripts that don't exist yet. `typecheck`: the command(s) `standards check` runs. */
+  scripts(project: Project, typecheck = 'tsc --noEmit'): string {
     const path = join(project.cwd, 'package.json');
     let text = this.fs.readText(path) ?? '{}';
     const existing = this.fs.readJson<{ scripts?: Record<string, string> }>(path)?.scripts ?? {};
-    const wanted: Record<string, string> = { 'lint': 'eslint .', 'lint:fix': 'eslint . --fix', 'typecheck': 'tsc --noEmit' };
+    const wanted: Record<string, string> = { 'lint': 'eslint .', 'lint:fix': 'eslint . --fix', typecheck };
     const added = Object.keys(wanted).filter(name => !(name in existing));
     for (const name of added) text = applyEdits(text, modify(text, ['scripts', name], wanted[name], JSON_FORMAT));
     if (added.length) this.fs.writeText(path, text);

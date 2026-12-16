@@ -13,25 +13,40 @@ export class TypecheckRunnerService {
     private readonly templates: TemplateService,
   ) {}
 
-  /** The project's type-check command: tsc, vue-tsc (Vue) or nuxi typecheck (Nuxt), from its node_modules. */
-  command(project: Project): { label: string; bin: string; args: string[] } | undefined {
-    const solution = this.templates.solutionReferences(project.cwd).length > 0;
-    if (project.framework === 'nuxt') return { label: 'nuxi typecheck', bin: 'nuxi', args: ['typecheck'] };
-    if (!this.fs.exists(join(project.cwd, 'tsconfig.json'))) return undefined;
+  /**
+   * The project's type-check commands, from its node_modules: tsc, vue-tsc (Vue), nuxi typecheck (Nuxt),
+   * or ngc per tsconfig (Angular: it also type-checks templates).
+   */
+  commands(project: Project): { label: string; bin: string; args: string[] }[] {
+    if (project.framework === 'nuxt') return [{ label: 'nuxi typecheck', bin: 'nuxi', args: ['typecheck'] }];
+    if (!this.fs.exists(join(project.cwd, 'tsconfig.json'))) return [];
+    const references = this.templates.solutionReferences(project.cwd);
+    if (project.framework === 'angular') {
+      return (references.length ? references : ['tsconfig.json']).map(config => ({ label: `ngc ${config}`, bin: 'ngc', args: ['-p', config, '--noEmit'] }));
+    }
     // A solution-style tsconfig (Vite, create-vue) checks nothing itself; build mode checks every referenced project.
-    if (project.framework === 'vue') return { label: 'vue-tsc', bin: 'vue-tsc', args: [solution ? '--build' : '--noEmit'] };
-    return { label: 'tsc', bin: 'tsc', args: [solution ? '-b' : '--noEmit'] };
+    const solution = references.length > 0;
+    if (project.framework === 'vue') return [{ label: 'vue-tsc', bin: 'vue-tsc', args: [solution ? '--build' : '--noEmit'] }];
+    return [{ label: 'tsc', bin: 'tsc', args: [solution ? '-b' : '--noEmit'] }];
   }
 
   async run(project: Project): Promise<StepResult> {
-    const command = this.command(project);
-    if (!command) return { name: 'TypeScript', ok: true, summary: 'skipped (no tsconfig.json)' };
-    const bin = join(project.cwd, 'node_modules', '.bin', command.bin);
-    if (!this.fs.exists(bin)) return { name: 'TypeScript', ok: false, summary: `${command.bin} is not installed (run standards init)` };
-    const { code, output } = await this.process.run(bin, command.args, { cwd: project.cwd, quiet: true });
-    const errors = output.match(/error TS\d+/g)?.length ?? 0;
-    return code === 0
-      ? { name: 'TypeScript', ok: true, summary: `no errors (${command.label})` }
-      : { name: 'TypeScript', ok: false, summary: `${String(errors || 'some')} error(s) (${command.label})`, details: output.trim() };
+    const commands = this.commands(project);
+    if (!commands.length) return { name: 'TypeScript', ok: true, summary: 'skipped (no tsconfig.json)' };
+    const labels = commands.map(c => c.label).join(', ');
+    const failures: string[] = [];
+    let errors = 0;
+    for (const command of commands) {
+      const bin = join(project.cwd, 'node_modules', '.bin', command.bin);
+      if (!this.fs.exists(bin)) return { name: 'TypeScript', ok: false, summary: `${command.bin} is not installed (run standards init)` };
+      const { code, output } = await this.process.run(bin, command.args, { cwd: project.cwd, quiet: true });
+      if (code !== 0) {
+        errors += output.match(/error.{0,12}TS\d+/g)?.length ?? 0;
+        failures.push(output.trim());
+      }
+    }
+    return failures.length
+      ? { name: 'TypeScript', ok: false, summary: `${String(errors || 'some')} error(s) (${labels})`, details: failures.join('\n') }
+      : { name: 'TypeScript', ok: true, summary: `no errors (${labels})` };
   }
 }

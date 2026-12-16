@@ -23,7 +23,7 @@ async function command(framework: Framework, files: Record<string, string>) {
     ],
   }).compile();
   const project: Project = { cwd: '/project', detected: framework, framework, pm: 'npm' };
-  return module.get(TypecheckRunnerService).command(project);
+  return module.get(TypecheckRunnerService).commands(project);
 }
 
 const solution = JSON.stringify({ files: [], references: [{ path: './tsconfig.app.json' }] });
@@ -35,12 +35,13 @@ describe('type-check command', () => {
     ['vue', { 'tsconfig.json': solution }, 'vue-tsc --build'],
     ['vue', { 'tsconfig.json': '{}' }, 'vue-tsc --noEmit'],
     ['nuxt', {}, 'nuxi typecheck'],
+    ['angular', { 'tsconfig.json': JSON.stringify({ compilerOptions: {}, files: [], references: [{ path: './tsconfig.app.json' }, { path: './tsconfig.spec.json' }] }) }, 'ngc -p ./tsconfig.app.json --noEmit && ngc -p ./tsconfig.spec.json --noEmit'],
   ] as const)('%s %j → %s', async (framework, files, expected) => {
-    const c = await command(framework, files);
-    expect(c && `${c.bin} ${c.args.join(' ')}`).toBe(expected);
+    const commands = await command(framework, files);
+    expect(commands.map(c => `${c.bin} ${c.args.join(' ')}`).join(' && ')).toBe(expected);
   });
 
   it('skips projects without a tsconfig', async () => {
-    expect(await command('ts-js', {})).toBeUndefined();
+    expect(await command('ts-js', {})).toEqual([]);
   });
 });
