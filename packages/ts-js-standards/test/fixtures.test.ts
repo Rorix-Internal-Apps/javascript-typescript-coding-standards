@@ -1,22 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { eslintFor, expectedRules } from './helpers.js';
-
-const eslint = eslintFor();
+import { lintFixtures } from '../../../tests/lint-fixtures.js';
+import { tsJsStandards } from '../src/index.js';
 
 describe('ts-js fixtures', () => {
-  it('valid files produce no messages', async () => {
-    const results = await eslint.lintFiles(['valid']);
-    expect(results.length).toBeGreaterThanOrEqual(4);
-    const messages = results.flatMap(r => r.messages.map(m => `${r.filePath}: ${m.ruleId ?? 'fatal'} ${m.message}`));
-    expect(messages).toEqual([]);
-  });
-
-  it('invalid files fire exactly their expected rules', async () => {
-    const results = await eslint.lintFiles(['invalid']);
-    expect(results.length).toBeGreaterThanOrEqual(7);
-    for (const r of results) {
-      const fired = [...new Set(r.messages.map(m => m.ruleId ?? `fatal: ${m.message}`))].sort();
-      expect({ file: r.filePath, fired }).toEqual({ file: r.filePath, fired: expectedRules(r.filePath) });
-    }
+  it('valid files pass and invalid files fire exactly their expected rules', async () => {
+    const r = await lintFixtures('ts-js', tsconfigRootDir => tsJsStandards({ tsconfigRootDir }));
+    expect(r.validFiles).toBeGreaterThanOrEqual(4);
+    expect(r.valid).toEqual([]);
+    expect(r.invalid.length).toBeGreaterThanOrEqual(7);
+    for (const f of r.invalid) expect({ file: f.file, fired: f.fired }).toEqual({ file: f.file, fired: f.expected });
   });
 });

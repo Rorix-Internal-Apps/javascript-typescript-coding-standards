@@ -1,0 +1,6 @@
+{
+  "name": "fixture-nest",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" }
+}

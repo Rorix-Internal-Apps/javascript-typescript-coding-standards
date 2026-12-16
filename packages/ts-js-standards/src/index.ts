@@ -46,8 +46,6 @@ export function tsJsLayer(o: ResolvedOptions): Linter.Config[] {
             files: o.files,
             languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: o.tsconfigRootDir } },
           },
-          // Plain JS files are usually outside every tsconfig; lint them without type info.
-          { ...tseslint.configs.disableTypeChecked, name: '@rorix/ts-js/js-without-types', files: JS_FILES },
         ]
       : []),
     { ...comments.recommended, files: o.files },
@@ -73,9 +71,19 @@ function projectRules(o: ResolvedOptions): Linter.Config[] {
   }));
 }
 
-/** Wrap layer items with global ignores, project rules and extra blocks, in that precedence order. */
+/**
+ * Wrap layer items with global ignores, project rules and extra blocks, in that precedence order.
+ * Plain JS files are usually outside every tsconfig, so type-aware rules are turned off for them
+ * after all layers (a framework layer may turn some on again).
+ */
 export function finalize(o: ResolvedOptions, layers: Linter.Config[], extra: Linter.Config[]): Linter.Config[] {
-  return [{ name: 'project/ignores', ignores: o.ignores }, ...layers, ...projectRules(o), ...extra];
+  return [
+    { name: 'project/ignores', ignores: o.ignores },
+    ...layers,
+    ...(o.typeChecked ? [{ ...tseslint.configs.disableTypeChecked, name: '@rorix/ts-js/js-without-types', files: JS_FILES }] : []),
+    ...projectRules(o),
+    ...extra,
+  ];
 }
 
 /**

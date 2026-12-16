@@ -13,7 +13,35 @@ ESLint and TypeScript coding standards for Node.js, NestJS, React, Next.js, Vue,
 npx @rorix/standards init
 ```
 
-`init` detects your framework and package manager, installs the matching standards package, and writes thin wrapper files (`eslint.config.mjs`, `tsconfig.json`, `.editorconfig`, `.vscode/`) that you can override.
+`init` detects your framework and package manager, installs the matching standards package and its tools, and writes thin wrapper files (`eslint.config.mjs`, `tsconfig.json`, `.editorconfig`, `.vscode/`) that you can override.
+
+## CLI commands
+
+| Command | What it does | Example |
+|---|---|---|
+| `standards init` | Sets the project up: detects the framework and package manager, writes install hardening, installs the standards package and its peer tools, writes `eslint.config.mjs`, `tsconfig.json`, `.editorconfig`, merges `.vscode/settings.json` + `extensions.json`, adds `lint` / `lint:fix` / `typecheck` scripts. Never overwrites a file without `--force`. | `npx @rorix/standards init --yes` |
+| `standards check` | Runs ESLint (formatting included) and the type-checker. Exits 1 on errors. | `standards check --report-overrides` |
+| `standards fix` | Applies every safe auto-fix (formatting included), then lists what still needs a developer. | `standards fix` |
+| `standards doctor` | Checks the setup: Node version, package and peer versions, wrapper files, VS Code settings, install hardening, leftover Prettier or non-ESLint `lint` script. | `standards doctor` |
+| `standards help [command]` | Shows all commands, or one command's options and examples. Same as `--help`. | `standards help init` |
+| `standards --version` | Prints the CLI version. | `standards -V` |
+
+Every option is listed in the [CLI README](./apps/cli/README.md).
+
+## Installing a package directly (without the CLI)
+
+A config package can't apply itself: ESLint, TypeScript and your editor only read configuration from files **in your project**. Installing `@rorix/<framework>-standards` alone gives you the tools, not the setup:
+
+| | `npm install -D @rorix/nest-standards` | `npx @rorix/standards init` |
+|---|---|---|
+| ESLint, typescript-eslint and the other peer tools | Installed automatically by npm. pnpm installs them too, but not at the top of `node_modules`, so the VS Code ESLint extension can't find them | Installed as your own dev dependencies, with every package manager |
+| `eslint.config.mjs` | You create it (2 lines); without it ESLint stops with "couldn't find config" | Written |
+| `tsconfig.json` `extends` | You add it; without a tsconfig, type-aware rules can't run | Added (your options still win) |
+| `.vscode/settings.json`, `extensions.json` | You copy them from the package | Merged with yours |
+| `.editorconfig` | You copy it | Written |
+| Install hardening, `lint` scripts | Not set up | Written / added |
+
+We don't use an install script to write these files: pnpm and Bun block install scripts by default, many teams install with `--ignore-scripts`, and a package that edits your project on install is exactly what supply-chain scanners flag. Manual steps: see [Set up without the CLI](./packages/ts-js-standards/README.md#set-up-without-the-cli).
 
 ## Packages
 

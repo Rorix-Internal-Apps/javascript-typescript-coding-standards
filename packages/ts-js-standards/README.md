@@ -10,28 +10,7 @@ It's the base layer of the [Rorix coding standards](../../README.md); every fram
 npx @rorix/standards init
 ```
 
-Or by hand:
-
-```sh
-pnpm add -D @rorix/ts-js-standards eslint @eslint/js typescript typescript-eslint @stylistic/eslint-plugin @eslint/markdown eslint-plugin-yml @eslint-community/eslint-plugin-eslint-comments
-```
-
-```js
-// eslint.config.mjs
-import { tsJsStandards } from '@rorix/ts-js-standards';
-
-export default tsJsStandards();
-```
-
-```json
-// tsconfig.json
-{
-  "extends": "@rorix/ts-js-standards/tsconfig",
-  "include": ["src"]
-}
-```
-
-Copy `node_modules/@rorix/ts-js-standards/editorconfig` to `.editorconfig`, and `vscode/settings.json` + `vscode/extensions.json` into `.vscode/` (the CLI does this for you and keeps your own keys).
+`init` installs everything below and writes the files for you. To do it by hand, see [Set up without the CLI](#set-up-without-the-cli).
 
 ## What's included
 
@@ -81,6 +60,30 @@ One-off exceptions need a reason:
 ```ts
 // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- third-party SDK has no types
 ```
+
+## Set up without the CLI
+
+Installing the package alone doesn't apply anything: ESLint, TypeScript and VS Code only read configuration from files in your project.
+
+1. Install the package **and its peer tools as your own dev dependencies** (npm installs peers automatically, but pnpm keeps them out of the top of `node_modules`, where the VS Code extension looks):
+
+   ```sh
+   pnpm add -D @rorix/ts-js-standards eslint @eslint/js typescript typescript-eslint @stylistic/eslint-plugin @eslint/markdown eslint-plugin-yml @eslint-community/eslint-plugin-eslint-comments
+   ```
+
+   Framework packages need their own peers too, e.g. `eslint-plugin-n @tsconfig/node24 @types/node` for node and nest.
+
+2. Create `eslint.config.mjs`:
+
+   ```js
+   import { tsJsStandards } from '@rorix/ts-js-standards';
+
+   export default tsJsStandards();
+   ```
+
+3. Extend the tsconfig preset (`"extends": "@rorix/ts-js-standards/tsconfig"`); type-aware rules need every `.ts` file in a tsconfig.
+4. Copy `node_modules/@rorix/ts-js-standards/editorconfig` to `.editorconfig`, and its `vscode/settings.json` and `vscode/extensions.json` into `.vscode/`.
+5. Add scripts: `"lint": "eslint ."`, `"lint:fix": "eslint . --fix"`, `"typecheck": "tsc --noEmit"`.
 
 ## FAQ
 

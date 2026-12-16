@@ -65,3 +65,9 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 # CLI build output (tsc step) and generated notices
 /apps/cli/build/
 /apps/cli/THIRD_PARTY_NOTICES.txt
+
+# Generated from the parent package at build time (scripts/layer-files.mjs)
+/packages/*/vscode/
+!/packages/ts-js-standards/vscode/
+/packages/*/editorconfig
+!/packages/ts-js-standards/editorconfig

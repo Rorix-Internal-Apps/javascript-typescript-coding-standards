@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "@rorix/node-standards",
+  "extends": ["@rorix/ts-js-standards/tsconfig", "@tsconfig/node24/tsconfig.json"]
+}

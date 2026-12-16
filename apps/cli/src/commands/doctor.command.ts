@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { Command, CommandRunner } from 'nest-commander';
 import { satisfies } from 'semver';
 import { FsService } from '../core/fs.service.js';
-import { installed } from '../core/installed.js';
+import { installed, layerPeers } from '../core/installed.js';
 import { LoggerService } from '../core/logger.service.js';
 import { FrameworkDetectorService } from '../detection/framework-detector.service.js';
 import { exitCode, packageName, type Project, type StepResult } from '../frameworks.js';
@@ -11,6 +11,7 @@ import { TemplateService } from '../templates/template.service.js';
 import { VscodeSettingsService } from '../templates/vscode-settings.service.js';
 
 export const NODE_RANGE = '>=22.13';
+const PRETTIER_FILES = ['.prettierrc', '.prettierrc.json', '.prettierrc.yaml', '.prettierrc.yml', '.prettierrc.js', '.prettierrc.mjs', '.prettierrc.cjs', 'prettier.config.js', 'prettier.config.mjs'];
 
 @Command({ name: 'doctor', description: 'Verify the standards setup of this project' })
 export class DoctorCommand extends CommandRunner {
@@ -42,7 +43,7 @@ export class DoctorCommand extends CommandRunner {
     ];
     if (!pkg) return results;
 
-    const peerProblems = Object.entries(pkg.peerDependencies ?? {}).flatMap(([peer, range]) => {
+    const peerProblems = Object.entries(layerPeers(this.fs, cwd, name)).flatMap(([peer, range]) => {
       const version = installed(this.fs, cwd, peer)?.version;
       if (!version) return [`${peer} missing (needs ${range})`];
       return satisfies(version, range) ? [] : [`${peer}@${version} (needs ${range})`];
@@ -77,6 +78,13 @@ export class DoctorCommand extends CommandRunner {
       warn: true,
       summary: !hardening ? `not available for ${project.pm}` : hardening.missing.length ? `${hardening.file} is missing: ${hardening.missing.map(m => m.split(/[:=]/)[0]).join(', ')}` : `${hardening.file} has the supply-chain settings`,
     });
+
+    const manifest = this.fs.readJson<{ scripts?: Record<string, string>; devDependencies?: Record<string, string>; dependencies?: Record<string, string> }>(join(cwd, 'package.json'));
+    const lint = manifest?.scripts?.lint;
+    results.push({ name: 'Scripts', ok: !!lint?.includes('eslint'), warn: true, summary: !lint ? 'no "lint" script' : lint.includes('eslint') ? `lint: ${lint}` : `"lint" runs \`${lint}\`, not ESLint` });
+
+    const prettier = PRETTIER_FILES.find(f => this.fs.exists(join(cwd, f))) ?? (['prettier'].find(d => d in { ...manifest?.dependencies, ...manifest?.devDependencies }));
+    results.push({ name: 'Formatter', ok: !prettier, warn: true, summary: prettier ? `found ${prettier}: formatting comes from ESLint Stylistic, so remove Prettier to avoid two formatters` : 'ESLint Stylistic only (no Prettier)' });
     return results;
   }
 }
