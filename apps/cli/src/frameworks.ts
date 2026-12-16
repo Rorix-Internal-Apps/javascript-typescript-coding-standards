@@ -3,37 +3,16 @@ export type Framework = (typeof FRAMEWORKS)[number];
 export type PackageManager = 'pnpm' | 'npm' | 'yarn' | 'bun';
 export const PACKAGE_MANAGERS: PackageManager[] = ['pnpm', 'npm', 'yarn', 'bun'];
 
-/** Each standards package extends its parent's. */
-export const PARENT: Record<Framework, Framework | null> = {
-  'ts-js': null,
-  'node': 'ts-js',
-  'nest': 'node',
-  'react': 'ts-js',
-  'next': 'react',
-  'vue': 'ts-js',
-  'nuxt': 'vue',
-  'angular': 'ts-js',
-  'astro': 'ts-js',
-};
-
-/** Frameworks whose standards package exists. Grows phase by phase. */
-export const AVAILABLE: ReadonlySet<Framework> = new Set<Framework>(['ts-js', 'node', 'nest', 'react', 'next', 'vue', 'nuxt', 'angular']);
-
 export const packageName = (f: Framework): string => `@rorix/${f}-standards`;
 export const factoryName = (f: Framework): string => `${f.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())}Standards`;
 
-/** The nearest framework (itself or an ancestor) that has a published package. */
-export function nearestAvailable(f: Framework): Framework {
-  let current: Framework | null = f;
-  while (current && !AVAILABLE.has(current)) current = PARENT[current];
-  return current ?? 'ts-js';
-}
+/** UI frameworks an Astro project uses for islands. */
+export type Island = 'react' | 'vue';
 
 export interface Project {
   cwd: string;
-  /** What the project looks like. */
-  detected: Framework;
-  /** The standards package we use (nearest available). */
+  /** Astro islands found in the project's dependencies. */
+  islands?: Island[];
   framework: Framework;
   pm: PackageManager;
 }

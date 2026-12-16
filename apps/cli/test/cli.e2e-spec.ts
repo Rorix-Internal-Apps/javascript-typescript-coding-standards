@@ -159,6 +159,9 @@ describe('standards CLI on a `nest new` project', () => {
   });
 });
 
+/** Scaffolders pick a package manager from npm_config_user_agent, which says pnpm when the tests run under pnpm. */
+const scaffoldEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'npm_config_user_agent'));
+
 /**
  * Generates a project with an official scaffolder into <temp>/app (scaffolders name the package
  * after the folder, and temp folder names aren't valid package names), then runs the CLI there.
@@ -168,7 +171,7 @@ function scaffold(prefix: string, command: string, args: string[], after?: (dir:
   let root = '';
   beforeAll(() => {
     root = mkdtempSync(join(tmpdir(), prefix));
-    execFileSync(command, args, { cwd: root, stdio: 'ignore' });
+    execFileSync(command, args, { cwd: root, stdio: 'ignore', env: scaffoldEnv });
     ctx.dir = join(root, 'app');
     after?.(ctx.dir);
   });
@@ -281,5 +284,26 @@ describe('standards CLI on an `ng new` project', () => {
     const scripts = (JSON.parse(readFileSync(join(ctx.dir, 'package.json'), 'utf8')) as { scripts: Record<string, string> }).scripts;
     expect(scripts.typecheck).toBe('ngc -p ./tsconfig.app.json --noEmit && ngc -p ./tsconfig.spec.json --noEmit');
     expect(spawnSync('npx', ['ng', 'build'], { cwd: ctx.dir }).status).toBe(0);
+  });
+});
+
+describe('standards CLI on an Astro project with React and Vue islands', () => {
+  const { ctx, runIn } = scaffold(
+    'standards-astro-',
+    'npm',
+    ['create', '--yes', 'astro@5.3.3', 'app', '--', '--template', 'minimal', '--install', '--no-git', '--yes', '--skip-houston'],
+    dir => execFileSync('npx', ['astro', 'add', 'react', 'vue', '--yes'], { cwd: dir, stdio: 'ignore', env: scaffoldEnv }),
+  );
+
+  it('init --yes --fix finds the islands, and check passes with astro check', () => {
+    const init = runIn('init', '--yes', '--fix', ...packageArgs('astro', 'react', 'vue', 'ts-js'));
+    expect(init.out).toContain('Framework: astro → @rorix/astro-standards · islands: react, vue');
+    expect(init.code).toBe(0);
+    expect(readFileSync(join(ctx.dir, 'eslint.config.mjs'), 'utf8')).toContain("astroStandards({ islands: ['react', 'vue'] })");
+    const check = runIn('check');
+    expect(check.out).toMatch(/ESLint\s+✔ 0 errors/);
+    expect(check.out).toMatch(/TypeScript\s+✔ no errors \(astro check\)/);
+    expect(check.code).toBe(0);
+    expect(spawnSync('npx', ['astro', 'build'], { cwd: ctx.dir }).status).toBe(0);
   });
 });

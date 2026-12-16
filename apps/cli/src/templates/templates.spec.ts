@@ -8,7 +8,7 @@ import { memoryFs } from '../testing.js';
 import { eslintConfigTemplate, TemplateService } from './template.service.js';
 import { VscodeSettingsService } from './vscode-settings.service.js';
 
-const project: Project = { cwd: '/project', detected: 'ts-js', framework: 'ts-js', pm: 'npm' };
+const project: Project = { cwd: '/project', framework: 'ts-js', pm: 'npm' };
 
 async function templates(files: Record<string, string>, confirm = false) {
   const fs = memoryFs(files);
@@ -28,6 +28,7 @@ describe('templates', () => {
   it('renders the ESLint wrapper for a framework', () => {
     expect(eslintConfigTemplate('ts-js')).toContain("import { tsJsStandards } from '@rorix/ts-js-standards';");
     expect(eslintConfigTemplate('ts-js')).toContain('export default tsJsStandards();');
+    expect(eslintConfigTemplate('astro', ['react', 'vue'])).toContain("export default astroStandards({ islands: ['react', 'vue'] });");
   });
 
   it('never overwrites without --force, and asks before replacing', async () => {

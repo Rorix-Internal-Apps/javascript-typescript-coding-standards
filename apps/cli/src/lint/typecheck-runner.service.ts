@@ -15,10 +15,11 @@ export class TypecheckRunnerService {
 
   /**
    * The project's type-check commands, from its node_modules: tsc, vue-tsc (Vue), nuxi typecheck (Nuxt),
-   * or ngc per tsconfig (Angular: it also type-checks templates).
+   * ngc per tsconfig (Angular: it also type-checks templates), or astro check (Astro).
    */
   commands(project: Project): { label: string; bin: string; args: string[] }[] {
     if (project.framework === 'nuxt') return [{ label: 'nuxi typecheck', bin: 'nuxi', args: ['typecheck'] }];
+    if (project.framework === 'astro') return [{ label: 'astro check', bin: 'astro', args: ['check'] }];
     if (!this.fs.exists(join(project.cwd, 'tsconfig.json'))) return [];
     const references = this.templates.solutionReferences(project.cwd);
     if (project.framework === 'angular') {

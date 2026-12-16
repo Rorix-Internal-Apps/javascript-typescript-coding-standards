@@ -27,14 +27,14 @@ describe('framework detection', () => {
     [{}, 'ts-js'],
   ])('%o → %s', async (deps, expected) => {
     const d = await detector({ 'package.json': pkg(deps) });
-    expect(d.detect('/project').detected).toBe(expected);
+    expect(d.detect('/project').framework).toBe(expected);
   });
 
-  it('uses the nearest released package and honours --framework', async () => {
-    expect((await detector({ 'package.json': pkg({ '@nestjs/core': '1' }) })).detect('/project')).toMatchObject({ detected: 'nest', framework: 'nest' });
-    const d = await detector({ 'package.json': pkg({ astro: '1' }) });
-    expect(d.detect('/project')).toMatchObject({ detected: 'astro', framework: 'ts-js' });
-    expect(d.detect('/project', { framework: 'ts-js' }).detected).toBe('ts-js');
+  it('honours --framework and finds Astro islands', async () => {
+    expect((await detector({ 'package.json': pkg({ '@nestjs/core': '1' }) })).detect('/project', { framework: 'ts-js' }).framework).toBe('ts-js');
+    const astro = await detector({ 'package.json': pkg({ astro: '1', react: '1', vue: '1' }) });
+    expect(astro.detect('/project')).toMatchObject({ framework: 'astro', islands: ['react', 'vue'] });
+    expect((await detector({ 'package.json': pkg({ react: '1' }) })).detect('/project').islands).toEqual([]);
   });
 
   it('fails without package.json', async () => {

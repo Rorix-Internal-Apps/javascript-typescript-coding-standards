@@ -3,7 +3,7 @@ import type { Project } from '../frameworks.js';
 import { memoryFs } from '../testing.js';
 import { HardeningService } from './hardening.service.js';
 
-const project = (pm: Project['pm']): Project => ({ cwd: '/project', detected: 'ts-js', framework: 'ts-js', pm });
+const project = (pm: Project['pm']): Project => ({ cwd: '/project', framework: 'ts-js', pm });
 
 describe('hardening', () => {
   it('appends missing pnpm settings and keeps the project values', () => {

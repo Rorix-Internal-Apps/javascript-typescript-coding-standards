@@ -1,0 +1,5 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "@rorix/astro-standards",
+  "extends": ["@rorix/ts-js-standards/tsconfig", "astro/tsconfigs/strict"]
+}

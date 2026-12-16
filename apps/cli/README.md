@@ -20,11 +20,9 @@ npx @rorix/standards check
 | `standards help [command]` | Shows every command, or one command's options and examples (same as `--help`) |
 | `standards --version` | Prints the CLI version (`-V`) |
 
-Until a framework's own package is released, `init` uses its nearest base layer (for example `@rorix/ts-js-standards` for an Astro project) and says so.
-
 ### `standards init`
 
-Detects the framework (from `package.json`) and package manager (`packageManager` field, then lockfile), then, in this order: writes install hardening, installs the standards package plus any peer tools of its layers that are missing or out of range, writes `eslint.config.mjs`, adds `extends` to `tsconfig.json` (or creates it), writes `.editorconfig`, merges `.vscode/settings.json` and `extensions.json`, and adds `lint`, `lint:fix` and `typecheck` scripts that don't exist yet.
+Detects the framework (from `package.json`; for Astro also its React/Vue islands) and package manager (`packageManager` field, then lockfile), then, in this order: writes install hardening, installs the standards package plus any peer tools of its layers that are missing or out of range, writes `eslint.config.mjs`, adds `extends` to `tsconfig.json` (or creates it), writes `.editorconfig`, merges `.vscode/settings.json` and `extensions.json`, and adds `lint`, `lint:fix` and `typecheck` scripts that don't exist yet.
 
 | Option | What it does |
 |---|---|
@@ -48,7 +46,7 @@ If the project's TypeScript is newer than typescript-eslint supports (TypeScript
 
 ### `standards check`
 
-Runs the project's own ESLint over the whole project (code, Markdown, YAML, formatting) and its type-checker: `tsc --noEmit` (`tsc -b` for solution-style tsconfigs), `vue-tsc` for Vue, `nuxi typecheck` for Nuxt, `ngc -p <tsconfig> --noEmit` per config for Angular (templates included). Prints ESLint's report for any problems, then one line per step.
+Runs the project's own ESLint over the whole project (code, Markdown, YAML, formatting) and its type-checker: `tsc --noEmit` (`tsc -b` for solution-style tsconfigs), `vue-tsc` for Vue, `nuxi typecheck` for Nuxt, `ngc -p <tsconfig> --noEmit` per config for Angular (templates included), `astro check` for Astro. Prints ESLint's report for any problems, then one line per step.
 
 | Option | What it does |
 |---|---|

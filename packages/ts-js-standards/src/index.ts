@@ -30,6 +30,12 @@ export function withoutPlugins(configs: Linter.Config[], names: string[]): Linte
   });
 }
 
+/** typescript-eslint's parser, for presets that embed it (astro-eslint-parser, vue-eslint-parser). */
+export const typescriptParser: Linter.Parser = tseslint.parser;
+
+/** Turns type-aware rules off for files outside every tsconfig (plain JS, virtual code blocks). */
+export const withoutTypes = (name: string, files: string[]): Linter.Config => ({ ...tseslint.configs.disableTypeChecked, name, files });
+
 export function stylisticConfig(o: ResolvedOptions): Linter.Config[] {
   if (!o.stylistic) return [];
   const preset = stylistic.configs.customize({ ...o.stylistic, jsx: o.jsx });
@@ -95,7 +101,7 @@ export function finalize(o: ResolvedOptions, layers: Linter.Config[], extra: Lin
   return [
     { name: 'project/ignores', ignores: o.ignores },
     ...layers,
-    ...(o.typeChecked ? [{ ...tseslint.configs.disableTypeChecked, name: '@rorix/ts-js/js-without-types', files: JS_FILES }] : []),
+    ...(o.typeChecked ? [withoutTypes('@rorix/ts-js/js-without-types', JS_FILES)] : []),
     ...projectRules(o),
     ...extra,
   ];

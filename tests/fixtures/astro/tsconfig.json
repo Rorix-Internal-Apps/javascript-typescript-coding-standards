@@ -1,0 +1,5 @@
+{
+  "extends": "../../../packages/astro-standards/tsconfig/tsconfig.json",
+  "compilerOptions": { "jsx": "react-jsx", "types": [] },
+  "include": ["**/*"]
+}

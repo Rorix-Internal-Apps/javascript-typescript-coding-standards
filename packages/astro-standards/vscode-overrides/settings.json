@@ -1,0 +1,5 @@
+{
+  "eslint.validate": ["astro"],
+  // The Astro extension formats .astro files; ESLint then fixes the frontmatter and scripts on save
+  "[astro]": { "editor.formatOnSave": true, "editor.defaultFormatter": "astro-build.astro-vscode" }
+}

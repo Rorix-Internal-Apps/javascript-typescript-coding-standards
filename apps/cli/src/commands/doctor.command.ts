@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { Command, CommandRunner } from 'nest-commander';
 import { satisfies } from 'semver';
 import { FsService } from '../core/fs.service.js';
-import { installed, layerPeers } from '../core/installed.js';
+import { installed, projectPeers } from '../core/installed.js';
 import { LoggerService } from '../core/logger.service.js';
 import { FrameworkDetectorService } from '../detection/framework-detector.service.js';
 import { exitCode, lintRunsEslint, packageName, type Project, type StepResult } from '../frameworks.js';
@@ -43,7 +43,7 @@ export class DoctorCommand extends CommandRunner {
     ];
     if (!pkg) return results;
 
-    const peerProblems = Object.entries(layerPeers(this.fs, cwd, name)).flatMap(([peer, range]) => {
+    const peerProblems = Object.entries(projectPeers(this.fs, project)).flatMap(([peer, range]) => {
       const version = installed(this.fs, cwd, peer)?.version;
       if (!version) return [`${peer} missing (needs ${range})`];
       return satisfies(version, range) ? [] : [`${peer}@${version} (needs ${range})`];
