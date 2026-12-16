@@ -21,11 +21,20 @@ export function fixtureEslint(name: string, config: (tsconfigRootDir: string) =>
 /**
  * Lints tests/fixtures/<name>: `valid` lists every message in valid/ (should be empty);
  * `invalid` pairs each invalid/ file with the rules that fired and the rules its header expects.
+ * `rootPerDir`: valid/ and invalid/ are each a project root (for presets with root-relative globs, e.g. Nuxt's app/pages).
  */
-export async function lintFixtures(name: string, config: (tsconfigRootDir: string) => Linter.Config[]) {
-  const eslint = fixtureEslint(name, config);
-  const valid = await eslint.lintFiles(['valid']);
-  const invalid = await eslint.lintFiles(['invalid']);
+export async function lintFixtures(
+  name: string,
+  config: (tsconfigRootDir: string) => Linter.Config[] | Promise<Linter.Config[]>,
+  { rootPerDir = false } = {},
+) {
+  const lint = async (dir: 'valid' | 'invalid') => {
+    const cwd = rootPerDir ? join(fixturesRoot, name, dir) : join(fixturesRoot, name);
+    const eslint = new ESLint({ cwd, overrideConfigFile: true, overrideConfig: await config(cwd) });
+    return eslint.lintFiles([rootPerDir ? '.' : dir]);
+  };
+  const valid = await lint('valid');
+  const invalid = await lint('invalid');
   return {
     validFiles: valid.length,
     valid: valid.flatMap(r => r.messages.map(m => `${r.filePath}: ${m.ruleId ?? 'fatal'} ${m.message}`)),

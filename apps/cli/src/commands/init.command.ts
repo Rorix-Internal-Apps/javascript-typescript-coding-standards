@@ -7,7 +7,7 @@ import { LoggerService } from '../core/logger.service.js';
 import { ProcessService } from '../core/process.service.js';
 import { FrameworkDetectorService } from '../detection/framework-detector.service.js';
 import { PackageManagerService } from '../detection/package-manager.service.js';
-import { FRAMEWORKS, type Framework, PACKAGE_MANAGERS, type PackageManager, packageName, type Project } from '../frameworks.js';
+import { FRAMEWORKS, type Framework, lintRunsEslint, PACKAGE_MANAGERS, type PackageManager, packageName, type Project } from '../frameworks.js';
 import { HardeningService } from '../hardening/hardening.service.js';
 import { FixRunnerService } from '../lint/fix-runner.service.js';
 import { TemplateService } from '../templates/template.service.js';
@@ -58,8 +58,9 @@ export class InitCommand extends CommandRunner {
     if (eslintFile && !this.fs.readText(join(project.cwd, eslintFile))?.includes(packageName(project.framework))) {
       this.log.warn(`${eslintFile} doesn't use ${packageName(project.framework)}. Run \`standards init --force\` to replace it (you'll see a diff first).`);
     }
-    const lint = this.fs.readJson<{ scripts?: Record<string, string> }>(join(project.cwd, 'package.json'))?.scripts?.lint;
-    if (lint && !lint.includes('eslint')) this.log.warn(`Your "lint" script runs \`${lint}\`, not ESLint. Change it to \`eslint .\` to use the standards.`);
+    const scripts = this.fs.readJson<{ scripts?: Record<string, string> }>(join(project.cwd, 'package.json'))?.scripts;
+    const lint = scripts?.lint;
+    if (lint && !lintRunsEslint(scripts)) this.log.warn(`Your "lint" script runs \`${lint}\`, not ESLint. Change it to \`eslint .\` to use the standards.`);
     if (o.fix) {
       this.log.info('\nApplying safe auto-fixes (formatting included):');
       this.log.summary(await this.fixer.fix(project));

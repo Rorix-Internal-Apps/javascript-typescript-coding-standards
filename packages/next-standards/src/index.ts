@@ -1,4 +1,4 @@
-import { finalize, protectedRules as parentProtected, reactLayer, reactSettings, resolveOptions, type ResolvedOptions, type StandardsOptions } from '@rorix/react-standards';
+import { finalize, protectedRules as parentProtected, reactLayer, reactSettings, resolveOptions, type ResolvedOptions, type StandardsOptions, withoutPlugins } from '@rorix/react-standards';
 import type { Linter } from 'eslint';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
@@ -42,7 +42,7 @@ export function nextLayer(o: ResolvedOptions): Linter.Config[] {
   const plugins = Object.assign({}, ...official.map(c => c.plugins ?? {})) as Linter.Config['plugins'];
   return [
     { name: '@rorix/next/plugins', files: o.files, plugins },
-    ...reactLayer(o, { registerPlugins: false }),
+    ...withoutPlugins(reactLayer(o), Object.keys(plugins ?? {})),
     // Next's own choices win over our React layer (e.g. react/no-unknown-property off for styled-jsx).
     ...official,
     ...nextTypescriptRules(o),

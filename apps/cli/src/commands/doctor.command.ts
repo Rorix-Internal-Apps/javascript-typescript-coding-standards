@@ -5,7 +5,7 @@ import { FsService } from '../core/fs.service.js';
 import { installed, layerPeers } from '../core/installed.js';
 import { LoggerService } from '../core/logger.service.js';
 import { FrameworkDetectorService } from '../detection/framework-detector.service.js';
-import { exitCode, packageName, type Project, type StepResult } from '../frameworks.js';
+import { exitCode, lintRunsEslint, packageName, type Project, type StepResult } from '../frameworks.js';
 import { HardeningService } from '../hardening/hardening.service.js';
 import { TemplateService } from '../templates/template.service.js';
 import { VscodeSettingsService } from '../templates/vscode-settings.service.js';
@@ -54,9 +54,18 @@ export class DoctorCommand extends CommandRunner {
     const usesPackage = !!eslintFile && !!this.fs.readText(join(cwd, eslintFile))?.includes(name);
     results.push({ name: 'ESLint', ok: usesPackage, summary: !eslintFile ? 'no eslint.config.* found' : usesPackage ? `${eslintFile} uses ${name}` : `${eslintFile} doesn't import ${name}` });
 
-    const ts = this.fs.readJson<{ extends?: unknown }>(join(cwd, 'tsconfig.json'));
-    const extendsPreset = JSON.stringify(ts?.extends ?? '').includes(name);
-    results.push({ name: 'tsconfig', ok: extendsPreset, warn: true, summary: !ts ? 'no tsconfig.json' : extendsPreset ? `extends ${name}/tsconfig` : `doesn't extend ${name}/tsconfig` });
+    if (project.framework === 'nuxt') {
+      const nuxtConfig = ['nuxt.config.ts', 'nuxt.config.js', 'nuxt.config.mjs'].map(f => this.fs.readText(join(cwd, f))).find(Boolean) ?? '';
+      const hasModule = nuxtConfig.includes('@nuxt/eslint');
+      results.push({ name: 'Nuxt ESLint', ok: hasModule, warn: true, summary: hasModule ? '@nuxt/eslint module enabled' : 'add the @nuxt/eslint module (npx nuxi module add eslint) so the config knows your app dirs and auto-imports; until then the CI fallback is used' });
+    }
+    else {
+      // Solution-style tsconfigs (Vite, create-vue) put `extends` in the referenced app config.
+      const files = ['tsconfig.json', ...this.templates.solutionReferences(cwd)];
+      const extendsPreset = files.some(f => JSON.stringify(this.fs.readJson<{ extends?: unknown }>(join(cwd, f))?.extends ?? '').includes(name));
+      const exists = this.fs.exists(join(cwd, 'tsconfig.json'));
+      results.push({ name: 'tsconfig', ok: extendsPreset, warn: true, summary: !exists ? 'no tsconfig.json' : extendsPreset ? `extends ${name}/tsconfig` : `doesn't extend ${name}/tsconfig` });
+    }
 
     const editorconfig = this.fs.exists(join(cwd, '.editorconfig'));
     results.push({ name: 'EditorConfig', ok: editorconfig, warn: true, summary: editorconfig ? '.editorconfig present' : '.editorconfig missing' });
@@ -81,7 +90,8 @@ export class DoctorCommand extends CommandRunner {
 
     const manifest = this.fs.readJson<{ scripts?: Record<string, string>; devDependencies?: Record<string, string>; dependencies?: Record<string, string> }>(join(cwd, 'package.json'));
     const lint = manifest?.scripts?.lint;
-    results.push({ name: 'Scripts', ok: !!lint?.includes('eslint'), warn: true, summary: !lint ? 'no "lint" script' : lint.includes('eslint') ? `lint: ${lint}` : `"lint" runs \`${lint}\`, not ESLint` });
+    const runsEslint = lintRunsEslint(manifest?.scripts);
+    results.push({ name: 'Scripts', ok: runsEslint, warn: true, summary: !lint ? 'no "lint" script' : runsEslint ? `lint: ${lint}` : `"lint" runs \`${lint}\`, not ESLint` });
 
     const prettier = PRETTIER_FILES.find(f => this.fs.exists(join(cwd, f))) ?? (['prettier'].find(d => d in { ...manifest?.dependencies, ...manifest?.devDependencies }));
     results.push({ name: 'Formatter', ok: !prettier, warn: true, summary: prettier ? `found ${prettier}: formatting comes from ESLint Stylistic, so remove Prettier to avoid two formatters` : 'ESLint Stylistic only (no Prettier)' });

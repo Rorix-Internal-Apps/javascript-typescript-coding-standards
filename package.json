@@ -27,6 +27,7 @@
     "eslint": "10.16.0",
     "jsonc-parser": "3.3.1",
     "tsup": "9.0.0",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vue": "3.5.47"
   }
 }

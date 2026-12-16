@@ -38,9 +38,11 @@ describe('templates', () => {
     expect(fs.files.get('/project/eslint.config.mjs')).toContain('tsJsStandards');
   });
 
-  it('keeps an eslint.config.js the project already has', async () => {
-    const { service, fs } = await templates({ 'eslint.config.js': 'x' });
-    expect(await service.eslintConfig(project, {})).toMatch(/^kept eslint.config.js/);
+  it('keeps an eslint.config.ts the project already has, and replaces it in place with --force', async () => {
+    const { service, fs } = await templates({ 'eslint.config.ts': 'x' });
+    expect(await service.eslintConfig(project, {})).toMatch(/^kept eslint.config.ts/);
+    expect(await service.eslintConfig(project, { force: true, yes: true })).toBe('replaced eslint.config.ts');
+    expect(fs.files.get('/project/eslint.config.ts')).toContain('tsJsStandards');
     expect(fs.files.has('/project/eslint.config.mjs')).toBe(false);
   });
 
@@ -65,6 +67,19 @@ describe('templates', () => {
     expect(fs.files.get('/project/tsconfig.app.json')).toContain('"extends": "@rorix/react-standards/tsconfig"');
     expect(fs.files.get('/project/tsconfig.node.json')).not.toContain('extends');
     expect(fs.files.get('/project/tsconfig.json')).not.toContain('extends');
+  });
+
+  it('never replaces a tsconfig that already extends something, even with --force', async () => {
+    const original = '{ "extends": "@tsconfig/strictest", "compilerOptions": { "outDir": "dist" } }';
+    const { service, fs } = await templates({ 'tsconfig.json': original });
+    expect(await service.tsconfig(project, { force: true, yes: true })).toMatch(/^kept tsconfig.json \(already extends "@tsconfig\/strictest"/);
+    expect(fs.files.get('/project/tsconfig.json')).toBe(original);
+  });
+
+  it('leaves Nuxt tsconfig alone and wires the Nuxt ESLint config through withNuxt', async () => {
+    const { service } = await templates({ 'tsconfig.json': '{ "files": [] }' });
+    expect(await service.tsconfig({ ...project, framework: 'nuxt' }, {})).toMatch(/Nuxt generates/);
+    expect(eslintConfigTemplate('nuxt')).toContain('export default withNuxtStandards();');
   });
 
   it('adds only missing scripts', async () => {

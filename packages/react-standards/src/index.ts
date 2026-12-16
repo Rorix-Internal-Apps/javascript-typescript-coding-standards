@@ -2,7 +2,7 @@ import { finalize, protectedRules as parentProtected, resolveOptions, type Resol
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import type { ESLint, Linter } from 'eslint';
+import type { Linter } from 'eslint';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -13,22 +13,6 @@ export * from '@rorix/ts-js-standards';
 
 /** Rules `standards check` warns about when a project turns them off. */
 export const protectedRules: string[] = [...parentProtected, 'react-hooks/rules-of-hooks'];
-
-export interface ReactLayerOptions {
-  /**
-   * false: add rules only, without plugin objects, for presets that already register
-   * react, react-hooks and jsx-a11y (eslint-config-next). Flat config throws when one plugin
-   * name is registered with two different objects.
-   */
-  registerPlugins?: boolean;
-}
-
-/** The plugin objects this layer registers, for presets that want to reuse them. */
-export const reactPlugins: Record<string, ESLint.Plugin> = {
-  'react': react,
-  'react-hooks': reactHooks as ESLint.Plugin,
-  'jsx-a11y': jsxA11y,
-};
 
 /**
  * The project's React version. eslint-plugin-react's `version: 'detect'` crashes on ESLint 10
@@ -54,7 +38,7 @@ export const reactSettings = (o: ResolvedOptions): Linter.Config => ({
 });
 
 /** ts-js (with JSX formatting) + eslint-plugin-react, react-hooks (React Compiler rules) and jsx-a11y. */
-export function reactLayer(options: ResolvedOptions, { registerPlugins = true }: ReactLayerOptions = {}): Linter.Config[] {
+export function reactLayer(options: ResolvedOptions): Linter.Config[] {
   const o = { ...options, jsx: true };
   const presets: [string, Linter.Config][] = [
     ['react/recommended', react.configs.flat.recommended as Linter.Config],
@@ -64,7 +48,7 @@ export function reactLayer(options: ResolvedOptions, { registerPlugins = true }:
   ];
   return [
     ...tsJsLayer(o),
-    ...scoped(o.files, presets.map(([name, { plugins, ...rest }]) => ({ ...rest, name, ...(registerPlugins && { plugins }) }))),
+    ...scoped(o.files, presets.map(([name, config]) => ({ ...config, name }))),
     reactSettings(o),
     // TypeScript checks component props; prop-types only duplicates that.
     { name: '@rorix/react/typescript', files: ['**/*.{ts,mts,cts,tsx}'], rules: { 'react/prop-types': 'off' } },
