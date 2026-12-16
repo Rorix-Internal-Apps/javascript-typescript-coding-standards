@@ -15,6 +15,21 @@ export { markdownConfig, yamlConfig };
 export const scoped = (files: string[], configs: Linter.Config[]): Linter.Config[] =>
   configs.map(c => (c.files || !(c.rules ?? c.languageOptions) ? c : { ...c, files }));
 
+/**
+ * Removes the named plugins from config items, for presets that already register them (eslint-config-next,
+ * Nuxt): flat config refuses one plugin name with two different objects. The rules keep working with the
+ * preset's plugin objects. Items left with only a name are dropped.
+ */
+export function withoutPlugins(configs: Linter.Config[], names: string[]): Linter.Config[] {
+  return configs.flatMap((c) => {
+    if (!c.plugins || !names.some(n => n in (c.plugins ?? {}))) return [c];
+    const plugins = Object.fromEntries(Object.entries(c.plugins).filter(([n]) => !names.includes(n)));
+    const result: Linter.Config = { ...c, plugins };
+    if (!Object.keys(plugins).length) delete result.plugins;
+    return Object.keys(result).some(k => k !== 'name' && k !== 'files') ? [result] : [];
+  });
+}
+
 export function stylisticConfig(o: ResolvedOptions): Linter.Config[] {
   if (!o.stylistic) return [];
   const preset = stylistic.configs.customize({ ...o.stylistic, jsx: o.jsx });

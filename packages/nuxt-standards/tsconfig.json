@@ -1,0 +1,19 @@
+{
+  "extends": "../vue-standards/tsconfig/tsconfig.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": [
+      "node"
+    ],
+    "noEmit": true,
+    "lib": [
+      "es2023"
+    ]
+  },
+  "include": [
+    "src",
+    "test",
+    "*.config.ts"
+  ]
+}

@@ -23,11 +23,10 @@ export function lineDiff(before: string, after: string): string {
 }
 
 export function eslintConfigTemplate(f: Framework): string {
-  return `import { ${factoryName(f)} } from '${packageName(f)}';
-
-// Defaults: https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/tree/main/packages/${f}-standards#readme
-export default ${factoryName(f)}();
-`;
+  const docs = `// Defaults: https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/tree/main/packages/${f}-standards#readme`;
+  // Nuxt: our items go into Nuxt's generated withNuxt (or its CI fallback when .nuxt isn't prepared).
+  if (f === 'nuxt') return `import { withNuxtStandards } from '${packageName(f)}';\n\n${docs}\nexport default withNuxtStandards();\n`;
+  return `import { ${factoryName(f)} } from '${packageName(f)}';\n\n${docs}\nexport default ${factoryName(f)}();\n`;
 }
 
 const JSON_FORMAT = { formattingOptions: { insertSpaces: true, tabSize: 2, eol: '\n' } };
@@ -61,10 +60,10 @@ export class TemplateService {
     return `replaced ${file}`;
   }
 
+  /** Writes eslint.config.mjs; with --force, replaces an existing config in place (e.g. create-vue's eslint.config.ts). */
   async eslintConfig(project: Project, opts: WriteOptions): Promise<string> {
     const existing = this.findEslintConfig(project.cwd);
-    if (existing && existing !== 'eslint.config.mjs' && !opts.force) return `kept ${existing} (exists; use --force to replace)`;
-    return this.write(project.cwd, 'eslint.config.mjs', eslintConfigTemplate(project.framework), opts);
+    return this.write(project.cwd, existing ?? 'eslint.config.mjs', eslintConfigTemplate(project.framework), opts);
   }
 
   /** A solution-style tsconfig (Vite) only references other configs: `files: []` + `references`. */
@@ -74,20 +73,26 @@ export class TemplateService {
     return config.references.map(r => (r.path.endsWith('.json') ? r.path : join(r.path, 'tsconfig.json')));
   }
 
-  /** Adds `extends` to an existing tsconfig that has none. Returns undefined when nothing changed. */
+  /** Adds `extends` to an existing tsconfig that has none; never replaces a tsconfig. Undefined when the file is missing. */
   private addExtends(cwd: string, file: string, preset: string): string | undefined {
     const path = join(cwd, file);
     const text = this.fs.readText(path);
-    if (text === undefined || this.fs.readJson<{ extends?: unknown }>(path)?.extends !== undefined) return undefined;
+    if (text === undefined) return undefined;
+    const current = this.fs.readJson<{ extends?: unknown }>(path)?.extends;
+    if (current !== undefined) {
+      return JSON.stringify(current).includes(preset) ? `kept ${file} (already extends ${preset})` : `kept ${file} (already extends ${JSON.stringify(current)}; add "${preset}" to use the preset)`;
+    }
     this.fs.writeText(path, applyEdits(text, modify(text, ['extends'], preset, { ...JSON_FORMAT, getInsertionIndex: () => 0 })));
     return `updated ${file} (extends ${preset})`;
   }
 
   /**
    * Creates tsconfig.json, or adds `extends` to an existing one that has none. For a solution-style
-   * tsconfig (Vite), adds it to the referenced app config (e.g. tsconfig.app.json) instead.
+   * tsconfig (Vite, create-vue), adds it to the referenced app config (e.g. tsconfig.app.json) instead.
+   * Nuxt generates its tsconfig in .nuxt/, so it's left alone.
    */
   async tsconfig(project: Project, opts: WriteOptions): Promise<string> {
+    if (project.framework === 'nuxt') return 'kept tsconfig.json (Nuxt generates its tsconfig in .nuxt/)';
     const preset = `${packageName(project.framework)}/tsconfig`;
     const references = this.solutionReferences(project.cwd);
     if (references.length) {

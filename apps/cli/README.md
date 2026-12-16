@@ -20,7 +20,7 @@ npx @rorix/standards check
 | `standards help [command]` | Shows every command, or one command's options and examples (same as `--help`) |
 | `standards --version` | Prints the CLI version (`-V`) |
 
-Until a framework's own package is released, `init` uses its nearest base layer (for example `@rorix/ts-js-standards` for a Vue project) and says so.
+Until a framework's own package is released, `init` uses its nearest base layer (for example `@rorix/ts-js-standards` for an Angular project) and says so.
 
 ### `standards init`
 
@@ -42,11 +42,13 @@ npx @rorix/standards init --yes --framework nest
 npx @rorix/standards init --force --fix   # create-next-app: replace its ESLint config, apply the formatting
 ```
 
+An existing `tsconfig.json` is never replaced: `init` only adds `extends` when there is none (for create-vue and Vite, in `tsconfig.app.json`; Nuxt generates its own). `--force` replaces an existing ESLint config in place, keeping its file name (create-vue's `eslint.config.ts`).
+
 If the project's TypeScript is newer than typescript-eslint supports (TypeScript 7, as Vite now scaffolds), `init` installs the newest supported version (6.0) and says so.
 
 ### `standards check`
 
-Runs the project's own ESLint over the whole project (code, Markdown, YAML, formatting) and `tsc --noEmit` when there is a `tsconfig.json`. Prints ESLint's report for any problems, then one line per step.
+Runs the project's own ESLint over the whole project (code, Markdown, YAML, formatting) and its type-checker: `tsc --noEmit` (`tsc -b` for solution-style tsconfigs), `vue-tsc` for Vue, `nuxi typecheck` for Nuxt. Prints ESLint's report for any problems, then one line per step.
 
 | Option | What it does |
 |---|---|
@@ -73,7 +75,8 @@ Runs ESLint with every safe auto-fix (formatting included) and writes the files.
 | `.editorconfig` present | No (warning) |
 | `.vscode/settings.json` present, and which package defaults you overrode | No (warning) |
 | Install hardening in `pnpm-workspace.yaml` / `.npmrc` | No (warning) |
-| `lint` script runs ESLint | No (warning) |
+| `lint` script runs ESLint (directly or through `lint:*` scripts) | No (warning) |
+| Nuxt: `@nuxt/eslint` module enabled | No (warning) |
 | No Prettier config or dependency left over | No (warning) |
 
 ## Safe by default

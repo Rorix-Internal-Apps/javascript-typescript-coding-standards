@@ -1,6 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { FsService } from '../core/fs.service.js';
+import { lintRunsEslint } from '../frameworks.js';
 import { memoryFs } from '../testing.js';
 import { FrameworkDetectorService } from './framework-detector.service.js';
 import { PackageManagerService } from './package-manager.service.js';
@@ -31,8 +32,8 @@ describe('framework detection', () => {
 
   it('uses the nearest released package and honours --framework', async () => {
     expect((await detector({ 'package.json': pkg({ '@nestjs/core': '1' }) })).detect('/project')).toMatchObject({ detected: 'nest', framework: 'nest' });
-    const d = await detector({ 'package.json': pkg({ vue: '1' }) });
-    expect(d.detect('/project')).toMatchObject({ detected: 'vue', framework: 'ts-js' });
+    const d = await detector({ 'package.json': pkg({ '@angular/core': '1' }) });
+    expect(d.detect('/project')).toMatchObject({ detected: 'angular', framework: 'ts-js' });
     expect(d.detect('/project', { framework: 'ts-js' }).detected).toBe('ts-js');
   });
 
@@ -61,5 +62,16 @@ describe('install arguments', () => {
     expect(pms.addDevArgs('npm', ['a'], { skipPeers: true })).toEqual(['install', '--save-dev', '--legacy-peer-deps', 'a']);
     expect(pms.addDevArgs('npm', ['a'])).toEqual(['install', '--save-dev', 'a']);
     expect(pms.addDevArgs('pnpm', ['a'], { skipPeers: true })).toEqual(['add', '-D', 'a']);
+  });
+});
+
+describe('lint script detection', () => {
+  it.each([
+    [{ lint: 'eslint .' }, true],
+    [{ 'lint': 'run-s "lint:*"', 'lint:oxlint': 'oxlint .', 'lint:eslint': 'eslint . --fix' }, true],
+    [{ lint: 'oxlint' }, false],
+    [{}, false],
+  ])('%j → %s', (scripts, expected) => {
+    expect(lintRunsEslint(scripts)).toBe(expected);
   });
 });

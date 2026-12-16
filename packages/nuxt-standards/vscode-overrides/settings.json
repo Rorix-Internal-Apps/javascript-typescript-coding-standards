@@ -1,0 +1,5 @@
+{
+  "eslint.validate": ["vue"],
+  // ESLint formats whole .vue files (template included)
+  "[vue]": { "editor.formatOnSave": false, "editor.defaultFormatter": "dbaeumer.vscode-eslint" }
+}

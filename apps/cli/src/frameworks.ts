@@ -17,7 +17,7 @@ export const PARENT: Record<Framework, Framework | null> = {
 };
 
 /** Frameworks whose standards package exists. Grows phase by phase. */
-export const AVAILABLE: ReadonlySet<Framework> = new Set<Framework>(['ts-js', 'node', 'nest', 'react', 'next']);
+export const AVAILABLE: ReadonlySet<Framework> = new Set<Framework>(['ts-js', 'node', 'nest', 'react', 'next', 'vue', 'nuxt']);
 
 export const packageName = (f: Framework): string => `@rorix/${f}-standards`;
 export const factoryName = (f: Framework): string => `${f.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())}Standards`;
@@ -49,3 +49,10 @@ export interface StepResult {
 
 /** Exit code for a list of steps: 1 if any non-warning step failed. */
 export const exitCode = (results: StepResult[]): number => (results.some(r => !r.ok && !r.warn) ? 1 : 0);
+
+/** Whether `lint` runs ESLint, directly or through `lint:*` scripts (e.g. create-vue's `run-s "lint:*"`). */
+export function lintRunsEslint(scripts: Record<string, string> = {}): boolean {
+  const lint = scripts.lint;
+  if (!lint) return false;
+  return lint.includes('eslint') || (lint.includes('lint:*') && Object.entries(scripts).some(([k, v]) => k.startsWith('lint:') && v.includes('eslint')));
+}
