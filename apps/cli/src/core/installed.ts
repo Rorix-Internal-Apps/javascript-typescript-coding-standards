@@ -10,9 +10,16 @@ export interface InstalledPackage {
   peerDependenciesMeta?: Record<string, { optional?: boolean }>;
 }
 
-/** Reads node_modules/<name>/package.json directly (works even when `exports` hides package.json). */
-export const installed = (fs: FsService, cwd: string, name: string): InstalledPackage | undefined =>
-  fs.readJson<InstalledPackage>(join(cwd, 'node_modules', name, 'package.json'));
+/** node_modules/<name>/package.json, in cwd or a parent (works even when `exports` hides package.json). */
+const manifestOf = (fs: FsService, cwd: string, name: string): string | undefined => fs.findUp(cwd, join('node_modules', name, 'package.json'));
+
+export const installed = (fs: FsService, cwd: string, name: string): InstalledPackage | undefined => {
+  const manifest = manifestOf(fs, cwd, name);
+  return manifest === undefined ? undefined : fs.readJson<InstalledPackage>(manifest);
+};
+
+/** A tool's executable in node_modules/.bin, in cwd or a parent (workspace packages use the root's). */
+export const binPath = (fs: FsService, cwd: string, bin: string): string | undefined => fs.findUp(cwd, join('node_modules', '.bin', bin));
 
 /**
  * Peer tools of a standards package and of every parent layer it depends on (nest → node → ts-js).
@@ -20,7 +27,7 @@ export const installed = (fs: FsService, cwd: string, name: string): InstalledPa
  */
 export function layerPeers(fs: FsService, cwd: string, name: string): Record<string, string> {
   const peers: Record<string, string> = {};
-  let manifest: string | undefined = join(cwd, 'node_modules', name, 'package.json');
+  let manifest: string | undefined = manifestOf(fs, cwd, name);
   while (manifest) {
     const pkg: InstalledPackage | undefined = fs.readJson<InstalledPackage>(manifest);
     if (!pkg) break;

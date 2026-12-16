@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { FsService } from '../core/fs.service.js';
 import type { PackageManager } from '../frameworks.js';
@@ -15,12 +15,19 @@ const LOCKFILES: [string, PackageManager][] = [
 export class PackageManagerService {
   constructor(private readonly fs: FsService) {}
 
-  /** `packageManager` field first, then the lockfile; npm when there is neither. */
+  /**
+   * `packageManager` field first, then the lockfile; npm when there is neither. Looks in parent folders
+   * too, because a workspace package uses its root's.
+   */
   detect(cwd: string): PackageManager {
-    const field = this.fs.readJson<{ packageManager?: string }>(join(cwd, 'package.json'))?.packageManager;
-    const name = field?.split('@')[0];
-    if (name === 'pnpm' || name === 'npm' || name === 'yarn' || name === 'bun') return name;
-    return LOCKFILES.find(([file]) => this.fs.exists(join(cwd, file)))?.[1] ?? 'npm';
+    for (let dir = cwd; ; dir = dirname(dir)) {
+      const field = this.fs.readJson<{ packageManager?: string }>(join(dir, 'package.json'))?.packageManager;
+      const name = field?.split('@')[0];
+      if (name === 'pnpm' || name === 'npm' || name === 'yarn' || name === 'bun') return name;
+      const lock = LOCKFILES.find(([file]) => this.fs.exists(join(dir, file)));
+      if (lock) return lock[1];
+      if (dirname(dir) === dir) return 'npm';
+    }
   }
 
   /**

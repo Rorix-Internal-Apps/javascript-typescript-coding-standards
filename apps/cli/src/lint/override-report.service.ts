@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import { extname, join, matchesGlob, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Injectable } from '@nestjs/common';
@@ -38,17 +39,47 @@ export function diffRules(pristine: RuleMap, project: RuleMap): RuleDiff[] {
 
 const patterns = (list: unknown): string[] => (Array.isArray(list) ? list.flat().filter((p): p is string => typeof p === 'string') : []);
 
-/** The config item that last set `rule` for `file` (its name, or its `files` globs). */
-export function setBy(configs: Linter.Config[], file: string, rule: string): string {
-  for (const c of [...configs].reverse()) {
-    if (!c.rules || !(rule in c.rules)) continue;
+/** Every config item that sets `rule` for `file`, in order (the last one wins): its name, or its `files` globs. */
+export function chain(configs: Linter.Config[], file: string, rule: string): string[] {
+  return configs.flatMap((c) => {
+    if (!c.rules || !(rule in c.rules)) return [];
     const files = patterns(c.files);
-    if (files.length && !files.some(p => matchesGlob(file, p))) continue;
-    if (patterns(c.ignores).some(p => matchesGlob(file, p))) continue;
-    return c.name ?? (files.join(', ') || 'unnamed block');
-  }
-  return 'unknown';
+    if (files.length && !files.some(p => matchesGlob(file, p))) return [];
+    if (patterns(c.ignores).some(p => matchesGlob(file, p))) return [];
+    return [c.name ?? (files.join(', ') || 'unnamed block')];
+  });
 }
+
+/** The config item that last set `rule` for `file`. */
+export const setBy = (configs: Linter.Config[], file: string, rule: string): string => chain(configs, file, rule).at(-1) ?? 'unknown';
+
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'coverage', 'out']);
+
+/** The first file of each extension in the project (skipping dependencies, build output and dot-folders). */
+export function representativeFiles(cwd: string, limit = 5000): string[] {
+  const byExt = new Map<string, string>();
+  const queue = [cwd];
+  let seen = 0;
+  while (queue.length && seen < limit) {
+    const dir = queue.shift() ?? '';
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      seen++;
+      if (entry.name.startsWith('.') || SKIP_DIRS.has(entry.name)) continue;
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) queue.push(path);
+      else if (extname(entry.name) && !byExt.has(extname(entry.name))) byExt.set(extname(entry.name), path);
+    }
+  }
+  return [...byExt.values()];
+}
+
+const SEVERITY_NAME = ['off', 'warn', 'error'];
+const describeSetting = (value: unknown): string => {
+  if (value === undefined) return 'not set';
+  if (severity(value) === 0) return 'off';
+  const options = Array.isArray(value) ? value.slice(1) : [];
+  return `${SEVERITY_NAME[severity(value)] ?? 'off'}${options.length ? ` ${JSON.stringify(options)}` : ''}`;
+};
 
 const MARK = { added: '+', changed: '~', disabled: '-' };
 
@@ -59,27 +90,57 @@ export class OverrideReportService {
     private readonly templates: TemplateService,
   ) {}
 
-  /** `files`: lint results; one representative file per extension is compared. */
-  async report(project: Project, files: string[], strictProtected = false): Promise<StepResult> {
+  /** The project's ESLint, the package defaults (a pristine factory call), protected rules and the config items. */
+  private async load(project: Project) {
     const { cwd } = project;
     const { ESLint } = await this.eslint.load(cwd);
     const std = await importFromProject<Record<string, unknown>>(cwd, packageName(project.framework));
-    const factory = std[factoryName(project.framework)] as (o: object) => Linter.Config[];
+    const factory = std[factoryName(project.framework)] as (o: object) => Linter.Config[] | Promise<Linter.Config[]>;
     const protectedRules = new Set((std.protectedRules as string[] | undefined) ?? []);
-    const pristine = new ESLint({ cwd, overrideConfigFile: true, overrideConfig: factory({ tsconfigRootDir: cwd }) });
+    const options = { tsconfigRootDir: cwd, ...(project.islands?.length && { islands: project.islands }) };
+    const pristine = new ESLint({ cwd, overrideConfigFile: true, overrideConfig: await factory(options) });
     const actual = new ESLint({ cwd });
     const configFile = this.templates.findEslintConfig(cwd);
-    const configs = configFile && /\.[mc]?js$/.test(configFile)
-      ? ((await import(pathToFileURL(join(cwd, configFile)).href)) as { default: Linter.Config[] }).default.flat()
+    const exported = configFile && /\.[mc]?js$/.test(configFile)
+      ? ((await import(pathToFileURL(join(cwd, configFile)).href)) as { default: Linter.Config[] | Promise<Linter.Config[]> }).default
       : [];
+    const configs = (await exported).flat();
+    const rulesOf = async (e: InstanceType<typeof ESLint>, file: string) => ((await e.calculateConfigForFile(file)) as { rules?: RuleMap } | undefined)?.rules;
+    return { pristine, actual, protectedRules, configs, rulesOf };
+  }
+
+  /** A rule's final setting per file type, the config items that set it, and the package default. */
+  async explain(project: Project, rule: string, file?: string): Promise<string> {
+    const { pristine, actual, protectedRules, configs, rulesOf } = await this.load(project);
+    const files = file ? [join(project.cwd, file)] : representativeFiles(project.cwd);
+    const lines = [`${rule}${protectedRules.has(rule) ? ' (protected: standards check warns if it is turned off)' : ''}`];
+    for (const path of files) {
+      if (await actual.isPathIgnored(path)) continue;
+      const rules = await rulesOf(actual, path);
+      if (!rules || !(rule in rules)) continue;
+      const rel = relative(project.cwd, path);
+      const defaults = (await rulesOf(pristine, path))?.[rule];
+      const by = chain(configs, rel, rule);
+      lines.push(`  ${rel}`);
+      lines.push(`    setting:         ${describeSetting(rules[rule])}`);
+      lines.push(`    package default: ${describeSetting(defaults)}`);
+      if (by.length) lines.push(`    set by:          ${by.join(' → ')}`);
+    }
+    if (lines.length === 1) lines.push(`  not used for ${file ?? 'any file type in this project'}`);
+    return lines.join('\n');
+  }
+
+  /** `files`: lint results; one representative file per extension is compared. */
+  async report(project: Project, files: string[], strictProtected = false): Promise<StepResult> {
+    const { cwd } = project;
+    const { pristine, actual, protectedRules, configs, rulesOf } = await this.load(project);
 
     const byExt = new Map<string, string>();
     for (const f of files) if (!byExt.has(extname(f))) byExt.set(extname(f), f);
 
     const seen = new Map<string, RuleDiff & { by: string }>();
     for (const file of byExt.values()) {
-      const rules = async (e: InstanceType<typeof ESLint>) => ((await e.calculateConfigForFile(file)) as { rules?: RuleMap } | undefined)?.rules ?? {};
-      for (const d of diffRules(await rules(pristine), await rules(actual))) {
+      for (const d of diffRules((await rulesOf(pristine, file)) ?? {}, (await rulesOf(actual, file)) ?? {})) {
         const key = `${d.rule}|${d.detail}`;
         if (!seen.has(key)) seen.set(key, { ...d, by: setBy(configs, relative(cwd, file), d.rule) });
       }

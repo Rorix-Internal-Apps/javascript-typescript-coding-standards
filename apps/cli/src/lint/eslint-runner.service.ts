@@ -7,6 +7,7 @@ export type EslintModule = typeof Eslint;
 
 export interface LintRun extends StepResult {
   results: Eslint.ESLint.LintResult[];
+  eslint: Eslint.ESLint;
 }
 
 const plural = (n: number, word: string): string => `${String(n)} ${word}${n === 1 ? '' : 's'}`;
@@ -17,25 +18,33 @@ export function countMessages(results: Eslint.ESLint.LintResult[]): { errors: nu
   return { errors, warnings, text: `${plural(errors, 'error')}, ${plural(warnings, 'warning')}` };
 }
 
-/** Runs the project's own ESLint through its Node API. */
+export const SUPPRESSIONS_FILE = 'eslint-suppressions.json';
+
+/** Runs the project's own ESLint through its Node API, with its bulk suppressions (`standards baseline`) applied. */
 @Injectable()
 export class EslintRunnerService {
   load(cwd: string): Promise<EslintModule> {
     return importFromProject<EslintModule>(cwd, 'eslint');
   }
 
-  async run(project: Project, options: Eslint.ESLint.Options = {}): Promise<LintRun> {
+  async create(project: Project, options: Eslint.ESLint.Options = {}): Promise<InstanceType<EslintModule['ESLint']>> {
     const { ESLint } = await this.load(project.cwd);
-    const eslint = new ESLint({ cwd: project.cwd, errorOnUnmatchedPattern: false, ...options });
-    const results = await eslint.lintFiles(['.']);
+    return new ESLint({ cwd: project.cwd, errorOnUnmatchedPattern: false, applySuppressions: true, ...options });
+  }
+
+  async run(project: Project, options: Eslint.ESLint.Options = {}, patterns = ['.']): Promise<LintRun> {
+    const eslint = await this.create(project, options);
+    const results = await eslint.lintFiles(patterns);
     const formatter = await eslint.loadFormatter('stylish');
     const { errors, text } = countMessages(results);
+    const suppressed = results.reduce((n, r) => n + r.suppressedMessages.filter(m => m.suppressions.some(s => s.kind === 'file')).length, 0);
     return {
       name: 'ESLint',
       ok: errors === 0,
-      summary: `${text} (formatting included)`,
+      summary: `${text} (formatting included)${suppressed ? `, ${String(suppressed)} baselined` : ''}`,
       details: (await formatter.format(results)).trim() || undefined,
       results,
+      eslint,
     };
   }
 }

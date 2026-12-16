@@ -20,6 +20,13 @@ export class LoggerService {
     console.error(`${styleText('red', '✖')} ${message}`);
   }
 
+  /** The "Action needed" block at the end of a command; nothing when the list is empty. */
+  actions(items: string[]): void {
+    if (!items.length) return;
+    console.log(`\n${styleText('yellow', 'Action needed:')}`);
+    for (const item of items) console.log(`  ${styleText('yellow', '!')} ${item}`);
+  }
+
   /** One aligned line per step, e.g. `ESLint      ✔ 0 errors`. */
   summary(results: StepResult[]): void {
     for (const r of results) {

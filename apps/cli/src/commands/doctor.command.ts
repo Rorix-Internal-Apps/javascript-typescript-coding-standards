@@ -2,11 +2,15 @@ import { join } from 'node:path';
 import { Command, CommandRunner } from 'nest-commander';
 import { satisfies } from 'semver';
 import { FsService } from '../core/fs.service.js';
-import { installed, projectPeers } from '../core/installed.js';
+import { binPath, installed, projectPeers } from '../core/installed.js';
+import { ProcessService } from '../core/process.service.js';
 import { LoggerService } from '../core/logger.service.js';
 import { FrameworkDetectorService } from '../detection/framework-detector.service.js';
+import { WorkspacesService } from '../detection/workspaces.service.js';
 import { exitCode, lintRunsEslint, packageName, type Project, type StepResult } from '../frameworks.js';
 import { HardeningService } from '../hardening/hardening.service.js';
+import { SUPPRESSIONS_FILE } from '../lint/eslint-runner.service.js';
+import { TypecheckRunnerService } from '../lint/typecheck-runner.service.js';
 import { TemplateService } from '../templates/template.service.js';
 import { VscodeSettingsService } from '../templates/vscode-settings.service.js';
 
@@ -22,15 +26,32 @@ export class DoctorCommand extends CommandRunner {
     private readonly hardening: HardeningService,
     private readonly fs: FsService,
     private readonly log: LoggerService,
+    private readonly typecheck: TypecheckRunnerService,
+    private readonly process: ProcessService,
+    private readonly workspaces: WorkspacesService,
   ) {
     super();
   }
 
-  run(): Promise<void> {
-    const results = this.checks(this.detector.detect(process.cwd()));
-    this.log.summary(results);
-    process.exitCode = exitCode(results);
-    return Promise.resolve();
+  async run(): Promise<void> {
+    const root = process.cwd();
+    const targets = this.workspaces.targets(root);
+    let failed = false;
+    for (const dir of targets) {
+      if (targets.length > 1 || dir !== root) this.log.info(`\n▸ ${this.workspaces.label(root, dir)}`);
+      const project = this.detector.detect(dir);
+      const results = [...this.checks(project), ...(await this.baselineCommitted(project))];
+      this.log.summary(results);
+      failed ||= exitCode(results) !== 0;
+    }
+    process.exitCode = failed ? 1 : 0;
+  }
+
+  /** eslint-suppressions.json must be committed, or CI won't know the baseline. */
+  private async baselineCommitted(project: Project): Promise<StepResult[]> {
+    if (!this.fs.exists(join(project.cwd, SUPPRESSIONS_FILE))) return [];
+    const { code } = await this.process.run('git', ['ls-files', '--error-unmatch', SUPPRESSIONS_FILE], { cwd: project.cwd, quiet: true }).catch(() => ({ code: 1 }));
+    return [{ name: 'Baseline', ok: code === 0, warn: true, summary: code === 0 ? `${SUPPRESSIONS_FILE} is committed` : `${SUPPRESSIONS_FILE} is not tracked by git: commit it, or CI won't apply the baseline` }];
   }
 
   checks(project: Project): StepResult[] {
@@ -67,10 +88,16 @@ export class DoctorCommand extends CommandRunner {
       results.push({ name: 'tsconfig', ok: extendsPreset, warn: true, summary: !exists ? 'no tsconfig.json' : extendsPreset ? `extends ${name}/tsconfig` : `doesn't extend ${name}/tsconfig` });
     }
 
-    const editorconfig = this.fs.exists(join(cwd, '.editorconfig'));
+    const missingTools = this.typecheck.commands(project).filter(c => !binPath(this.fs, cwd, c.bin)).map(c => c.bin);
+    const tools = this.typecheck.commands(project).map(c => c.label).join(', ') || 'none (no tsconfig.json)';
+    results.push({ name: 'Type check', ok: !missingTools.length, summary: missingTools.length ? `${[...new Set(missingTools)].join(', ')} not installed (run standards init)` : tools });
+
+    // A workspace package uses the root's .editorconfig and .vscode/.
+    const shared = [cwd, this.hardening.root(cwd)];
+    const editorconfig = shared.some(dir => this.fs.exists(join(dir, '.editorconfig')));
     results.push({ name: 'EditorConfig', ok: editorconfig, warn: true, summary: editorconfig ? '.editorconfig present' : '.editorconfig missing' });
 
-    const settings = this.fs.readText(join(cwd, '.vscode', 'settings.json'));
+    const settings = shared.map(dir => this.fs.readText(join(dir, '.vscode', 'settings.json'))).find(text => text !== undefined);
     const overridden = settings === undefined ? [] : this.vscode.overridden(settings, this.templates.vscodeDefaults(project, 'settings.json'));
     results.push({
       name: 'VS Code',

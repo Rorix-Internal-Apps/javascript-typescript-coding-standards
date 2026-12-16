@@ -8,4 +8,6 @@ NestJS + nest-commander CLI. Nest's docs: https://docs.nestjs.com/llms.txt (this
 - `init` never overwrites a file without `--force`; with `--force` it shows a diff and asks unless `--yes`.
 - ESM only: relative imports end in `.js`; mocks are `vi.fn()`.
 - Build: `tsc` (esbuild can't emit the decorator metadata Nest's DI needs) → `tsup` bundles `build/main.js` and every dependency into `dist/standards.js` → `scripts/third-party-notices.mjs`. Runtime dependencies go in `devDependencies`; the published package has none.
-- Tests: unit tests beside the code as `*.spec.ts` (`pnpm test`, FsService replaced by `memoryFs` from `src/testing.ts`); `test/cli.e2e-spec.ts` runs the built CLI against a fresh project (`pnpm test:e2e`, needs `pnpm -r build` and network).
+- Tests: unit tests beside the code as `*.spec.ts` (`pnpm test`, FsService replaced by `memoryFs` from `src/testing.ts`). `test/e2e/` has one file per framework (plus a monorepo), running the built CLI on real scaffolds in parallel; `global-setup.ts` packs every standards package once (`pnpm test:e2e`, needs `pnpm -r build` and network).
+- Commander names options after their flags (`--rule` → `rule`): map them explicitly in the command.
+- Workspace packages: look things up with `fs.findUp` / `binPath` (node_modules, lockfile live in the root); install hardening only goes up to the workspace root (`HardeningService.root`), never to a user-level file.

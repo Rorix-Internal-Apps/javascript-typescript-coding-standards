@@ -116,18 +116,19 @@ export class TemplateService {
     return text;
   }
 
-  async editorconfig(project: Project, opts: WriteOptions): Promise<string> {
-    return this.write(project.cwd, '.editorconfig', this.packageFile(project, 'editorconfig'), opts);
+  /** `dir`: where to write (the repo root for a workspace package: editors read it from there). */
+  async editorconfig(project: Project, opts: WriteOptions, dir = project.cwd): Promise<string> {
+    return this.write(dir, '.editorconfig', this.packageFile(project, 'editorconfig'), opts);
   }
 
   vscodeDefaults(project: Project, file: 'settings.json' | 'extensions.json'): string {
     return this.packageFile(project, `vscode/${file}`);
   }
 
-  /** Merges package defaults into .vscode/*.json; project keys win. */
-  vscodeFiles(project: Project): string[] {
+  /** Merges package defaults into `dir`/.vscode/*.json (the repo root for a workspace package); project keys win. */
+  vscodeFiles(project: Project, dir = project.cwd): string[] {
     return (['settings.json', 'extensions.json'] as const).map((file) => {
-      const path = join(project.cwd, '.vscode', file);
+      const path = join(dir, '.vscode', file);
       const before = this.fs.readText(path);
       const after = this.vscode.merge(before, this.vscodeDefaults(project, file));
       if (after === before) return `kept .vscode/${file} (already up to date)`;
