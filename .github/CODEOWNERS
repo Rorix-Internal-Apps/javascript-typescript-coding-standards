@@ -1,0 +1,5 @@
+# Code owners: Rorix Technologies Pvt. Ltd.
+#
+# GitHub only accepts @user, @org/team or an email address as an owner, so the
+# company's maintainers team is listed below. Narrow these per package once teams exist.
+* @Rorix-Internal-Apps/maintainers

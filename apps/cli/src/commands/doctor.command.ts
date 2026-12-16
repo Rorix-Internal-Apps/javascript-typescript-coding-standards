@@ -1,0 +1,82 @@
+import { join } from 'node:path';
+import { Command, CommandRunner } from 'nest-commander';
+import { satisfies } from 'semver';
+import { FsService } from '../core/fs.service.js';
+import { installed } from '../core/installed.js';
+import { LoggerService } from '../core/logger.service.js';
+import { FrameworkDetectorService } from '../detection/framework-detector.service.js';
+import { exitCode, packageName, type Project, type StepResult } from '../frameworks.js';
+import { HardeningService } from '../hardening/hardening.service.js';
+import { TemplateService } from '../templates/template.service.js';
+import { VscodeSettingsService } from '../templates/vscode-settings.service.js';
+
+export const NODE_RANGE = '>=22.13';
+
+@Command({ name: 'doctor', description: 'Verify the standards setup of this project' })
+export class DoctorCommand extends CommandRunner {
+  constructor(
+    private readonly detector: FrameworkDetectorService,
+    private readonly templates: TemplateService,
+    private readonly vscode: VscodeSettingsService,
+    private readonly hardening: HardeningService,
+    private readonly fs: FsService,
+    private readonly log: LoggerService,
+  ) {
+    super();
+  }
+
+  run(): Promise<void> {
+    const results = this.checks(this.detector.detect(process.cwd()));
+    this.log.summary(results);
+    process.exitCode = exitCode(results);
+    return Promise.resolve();
+  }
+
+  checks(project: Project): StepResult[] {
+    const { cwd } = project;
+    const name = packageName(project.framework);
+    const pkg = installed(this.fs, cwd, name);
+    const results: StepResult[] = [
+      { name: 'Node', ok: satisfies(process.version, NODE_RANGE), summary: `${process.version} (needs ${NODE_RANGE})` },
+      { name: 'Package', ok: !!pkg, summary: pkg ? `${name}@${pkg.version}` : `${name} is not installed (run standards init)` },
+    ];
+    if (!pkg) return results;
+
+    const peerProblems = Object.entries(pkg.peerDependencies ?? {}).flatMap(([peer, range]) => {
+      const version = installed(this.fs, cwd, peer)?.version;
+      if (!version) return [`${peer} missing (needs ${range})`];
+      return satisfies(version, range) ? [] : [`${peer}@${version} (needs ${range})`];
+    });
+    results.push({ name: 'Peers', ok: !peerProblems.length, summary: peerProblems.length ? peerProblems.join('; ') : 'all installed and in range' });
+
+    const eslintFile = this.templates.findEslintConfig(cwd);
+    const usesPackage = !!eslintFile && !!this.fs.readText(join(cwd, eslintFile))?.includes(name);
+    results.push({ name: 'ESLint', ok: usesPackage, summary: !eslintFile ? 'no eslint.config.* found' : usesPackage ? `${eslintFile} uses ${name}` : `${eslintFile} doesn't import ${name}` });
+
+    const ts = this.fs.readJson<{ extends?: unknown }>(join(cwd, 'tsconfig.json'));
+    const extendsPreset = JSON.stringify(ts?.extends ?? '').includes(name);
+    results.push({ name: 'tsconfig', ok: extendsPreset, warn: true, summary: !ts ? 'no tsconfig.json' : extendsPreset ? `extends ${name}/tsconfig` : `doesn't extend ${name}/tsconfig` });
+
+    const editorconfig = this.fs.exists(join(cwd, '.editorconfig'));
+    results.push({ name: 'EditorConfig', ok: editorconfig, warn: true, summary: editorconfig ? '.editorconfig present' : '.editorconfig missing' });
+
+    const settings = this.fs.readText(join(cwd, '.vscode', 'settings.json'));
+    const overridden = settings === undefined ? [] : this.vscode.overridden(settings, this.templates.vscodeDefaults(project, 'settings.json'));
+    results.push({
+      name: 'VS Code',
+      ok: settings !== undefined,
+      warn: true,
+      summary: settings === undefined ? '.vscode/settings.json missing' : `settings present, ${String(overridden.length)} package default(s) overridden`,
+      details: overridden.length ? overridden.map(k => `  ~ ${k}`).join('\n') : undefined,
+    });
+
+    const hardening = this.hardening.missing(project);
+    results.push({
+      name: 'Hardening',
+      ok: !!hardening && !hardening.missing.length,
+      warn: true,
+      summary: !hardening ? `not available for ${project.pm}` : hardening.missing.length ? `${hardening.file} is missing: ${hardening.missing.map(m => m.split(/[:=]/)[0]).join(', ')}` : `${hardening.file} has the supply-chain settings`,
+    });
+    return results;
+  }
+}

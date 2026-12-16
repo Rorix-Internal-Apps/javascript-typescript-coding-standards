@@ -1,0 +1,29 @@
+{
+  "name": "javascript-typescript-coding-standards",
+  "private": true,
+  "description": "ESLint and TypeScript coding standards for Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular and Astro. Official defaults, one-command setup.",
+  "license": "MIT",
+  "author": "Rorix",
+  "type": "module",
+  "packageManager": "pnpm@11.29.1",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "lint": "eslint .",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "lint:fix": "eslint . --fix"
+  },
+  "devDependencies": {
+    "@changesets/changelog-github": "2.0.1",
+    "@changesets/cli": "3.1.0",
+    "@rorix/ts-js-standards": "workspace:*",
+    "eslint": "10.16.0",
+    "tsup": "9.0.0",
+    "typescript": "6.0.3"
+  }
+}

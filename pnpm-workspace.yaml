@@ -1,0 +1,16 @@
+packages:
+  - 'packages/*'
+  - 'apps/*'
+
+# Supply-chain hardening (plan Section 9.1).
+# Only install versions that have been public for at least 7 days (minutes).
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  - '@rorix/*'
+# Fail if a package's trust evidence (provenance / trusted publisher) drops compared to earlier versions.
+trustPolicy: no-downgrade
+# Transitive deps may only come from the registry, never git URLs or tarballs.
+blockExoticSubdeps: true
+# Dependency install scripts stay blocked. Each package with a build script must be ruled on here.
+allowBuilds:
+  esbuild: false # the platform binary arrives via optionalDependencies; postinstall only verifies it

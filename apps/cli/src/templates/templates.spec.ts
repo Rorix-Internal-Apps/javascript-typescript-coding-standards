@@ -1,0 +1,82 @@
+import { Test } from '@nestjs/testing';
+import { describe, expect, it } from 'vitest';
+import { FsService } from '../core/fs.service.js';
+import { LoggerService } from '../core/logger.service.js';
+import { PromptService } from '../core/prompt.service.js';
+import type { Project } from '../frameworks.js';
+import { memoryFs } from '../testing.js';
+import { eslintConfigTemplate, TemplateService } from './template.service.js';
+import { VscodeSettingsService } from './vscode-settings.service.js';
+
+const project: Project = { cwd: '/project', detected: 'ts-js', framework: 'ts-js', pm: 'npm' };
+
+async function templates(files: Record<string, string>, confirm = false) {
+  const fs = memoryFs(files);
+  const module = await Test.createTestingModule({
+    providers: [
+      TemplateService,
+      VscodeSettingsService,
+      { provide: FsService, useValue: fs },
+      { provide: PromptService, useValue: { confirm: (_q: string, yes?: boolean) => Promise.resolve(yes === true || confirm) } },
+      { provide: LoggerService, useValue: { info: () => undefined } },
+    ],
+  }).compile();
+  return { service: module.get(TemplateService), fs };
+}
+
+describe('templates', () => {
+  it('renders the ESLint wrapper for a framework', () => {
+    expect(eslintConfigTemplate('ts-js')).toContain("import { tsJsStandards } from '@rorix/ts-js-standards';");
+    expect(eslintConfigTemplate('ts-js')).toContain('export default tsJsStandards();');
+  });
+
+  it('never overwrites without --force, and asks before replacing', async () => {
+    const { service, fs } = await templates({ 'eslint.config.mjs': 'export default [];\n' });
+    expect(await service.eslintConfig(project, {})).toMatch(/^kept/);
+    expect(await service.eslintConfig(project, { force: true })).toBe('kept eslint.config.mjs');
+    expect(await service.eslintConfig(project, { force: true, yes: true })).toBe('replaced eslint.config.mjs');
+    expect(fs.files.get('/project/eslint.config.mjs')).toContain('tsJsStandards');
+  });
+
+  it('keeps an eslint.config.js the project already has', async () => {
+    const { service, fs } = await templates({ 'eslint.config.js': 'x' });
+    expect(await service.eslintConfig(project, {})).toMatch(/^kept eslint.config.js/);
+    expect(fs.files.has('/project/eslint.config.mjs')).toBe(false);
+  });
+
+  it('adds extends to an existing tsconfig, keeping comments and options', async () => {
+    const { service, fs } = await templates({ 'tsconfig.json': '{\n  // mine\n  "compilerOptions": { "strict": false }\n}\n' });
+    expect(await service.tsconfig(project, {})).toMatch(/^updated/);
+    const text = fs.files.get('/project/tsconfig.json') ?? '';
+    expect(text).toContain('"extends": "@rorix/ts-js-standards/tsconfig"');
+    expect(text).toContain('// mine');
+    expect(text).toContain('"strict": false');
+  });
+
+  it('adds only missing scripts', async () => {
+    const { service, fs } = await templates({ 'package.json': '{\n  "scripts": { "lint": "custom" }\n}\n' });
+    expect(service.scripts(project)).toBe('added scripts: lint:fix, typecheck');
+    expect(JSON.parse(fs.files.get('/project/package.json') ?? '')).toEqual({ scripts: { 'lint': 'custom', 'lint:fix': 'eslint . --fix', 'typecheck': 'tsc --noEmit' } });
+  });
+});
+
+describe('VS Code settings merge', () => {
+  const vscode = new VscodeSettingsService();
+  const defaults = '{\n  // ours\n  "editor.formatOnSave": false,\n  "eslint.validate": ["javascript", "typescript"]\n}\n';
+
+  it('writes the defaults when the project has none', () => {
+    expect(vscode.merge(undefined, defaults)).toBe(defaults);
+  });
+
+  it('keeps project values and comments, adds missing keys, unions arrays', () => {
+    const project = '{\n  // team rulers\n  "editor.rulers": [120],\n  "editor.formatOnSave": true,\n  "eslint.validate": ["vue"]\n}\n';
+    const merged = vscode.merge(project, defaults);
+    expect(merged).toContain('// team rulers');
+    expect(JSON.parse(merged.replace(/\/\/.*$/gm, ''))).toEqual({
+      'editor.rulers': [120],
+      'editor.formatOnSave': true,
+      'eslint.validate': ['vue', 'javascript', 'typescript'],
+    });
+    expect(vscode.overridden(project, defaults)).toEqual(['editor.formatOnSave']);
+  });
+});

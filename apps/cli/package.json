@@ -1,0 +1,62 @@
+{
+  "name": "@rorix/standards",
+  "version": "0.0.0",
+  "description": "CLI that installs, applies and checks the @rorix coding standards in any JavaScript/TypeScript project.",
+  "keywords": [
+    "eslint",
+    "eslint-config",
+    "typescript",
+    "coding-standards",
+    "linting",
+    "cli",
+    "standards"
+  ],
+  "license": "MIT",
+  "author": "Rorix",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards.git",
+    "directory": "apps/cli"
+  },
+  "homepage": "https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/tree/main/apps/cli#readme",
+  "bugs": "https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/issues",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "bin": {
+    "standards": "dist/standards.js"
+  },
+  "files": [
+    "dist",
+    "THIRD_PARTY_NOTICES.txt",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/copy-license.mjs && tsc -p tsconfig.build.json && tsup && node scripts/third-party-notices.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+  },
+  "devDependencies": {
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/testing": "12.6.3",
+    "@types/node": "24.19.4",
+    "@types/semver": "7.8.0",
+    "eslint": "10.16.0",
+    "jsonc-parser": "3.3.1",
+    "nest-commander": "3.21.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "semver": "7.7.3",
+    "tsup": "9.0.0",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

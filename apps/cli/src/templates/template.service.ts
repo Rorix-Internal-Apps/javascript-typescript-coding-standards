@@ -1,0 +1,121 @@
+import { join } from 'node:path';
+import { Injectable } from '@nestjs/common';
+import { applyEdits, modify } from 'jsonc-parser';
+import { FsService } from '../core/fs.service.js';
+import { LoggerService } from '../core/logger.service.js';
+import { resolveFromProject } from '../core/project-require.js';
+import { PromptService } from '../core/prompt.service.js';
+import { factoryName, type Framework, packageName, type Project } from '../frameworks.js';
+import { VscodeSettingsService } from './vscode-settings.service.js';
+
+export const ESLINT_CONFIG_FILES = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts', 'eslint.config.mts', 'eslint.config.cts'];
+
+export interface WriteOptions {
+  force?: boolean;
+  yes?: boolean;
+}
+
+/** Lines only in `before` get `-`, lines only in `after` get `+`. Enough for small wrapper files. */
+export function lineDiff(before: string, after: string): string {
+  const a = before.split('\n');
+  const b = after.split('\n');
+  return [...a.filter(l => !b.includes(l)).map(l => `- ${l}`), ...b.filter(l => !a.includes(l)).map(l => `+ ${l}`)].join('\n');
+}
+
+export function eslintConfigTemplate(f: Framework): string {
+  return `import { ${factoryName(f)} } from '${packageName(f)}';
+
+// Defaults: https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/tree/main/packages/${f}-standards#readme
+export default ${factoryName(f)}();
+`;
+}
+
+const JSON_FORMAT = { formattingOptions: { insertSpaces: true, tabSize: 2, eol: '\n' } };
+
+@Injectable()
+export class TemplateService {
+  constructor(
+    private readonly fs: FsService,
+    private readonly prompt: PromptService,
+    private readonly log: LoggerService,
+    private readonly vscode: VscodeSettingsService,
+  ) {}
+
+  findEslintConfig(cwd: string): string | undefined {
+    return ESLINT_CONFIG_FILES.find(f => this.fs.exists(join(cwd, f)));
+  }
+
+  /** Never overwrites without --force; with --force, shows a diff and asks (unless --yes). */
+  private async write(cwd: string, file: string, content: string, opts: WriteOptions): Promise<string> {
+    const path = join(cwd, file);
+    const current = this.fs.readText(path);
+    if (current === undefined) {
+      this.fs.writeText(path, content);
+      return `created ${file}`;
+    }
+    if (current === content) return `kept ${file} (already up to date)`;
+    if (!opts.force) return `kept ${file} (exists; use --force to replace)`;
+    this.log.info(`\n${file}:\n${lineDiff(current, content)}\n`);
+    if (!(await this.prompt.confirm(`Replace ${file}?`, opts.yes))) return `kept ${file}`;
+    this.fs.writeText(path, content);
+    return `replaced ${file}`;
+  }
+
+  async eslintConfig(project: Project, opts: WriteOptions): Promise<string> {
+    const existing = this.findEslintConfig(project.cwd);
+    if (existing && existing !== 'eslint.config.mjs' && !opts.force) return `kept ${existing} (exists; use --force to replace)`;
+    return this.write(project.cwd, 'eslint.config.mjs', eslintConfigTemplate(project.framework), opts);
+  }
+
+  /** Creates tsconfig.json, or adds `extends` to an existing one that has none. */
+  async tsconfig(project: Project, opts: WriteOptions): Promise<string> {
+    const preset = `${packageName(project.framework)}/tsconfig`;
+    const path = join(project.cwd, 'tsconfig.json');
+    const text = this.fs.readText(path);
+    const config = this.fs.readJson<{ extends?: unknown }>(path);
+    if (text !== undefined && config && config.extends === undefined) {
+      this.fs.writeText(path, applyEdits(text, modify(text, ['extends'], preset, { ...JSON_FORMAT, getInsertionIndex: () => 0 })));
+      return `updated tsconfig.json (extends ${preset})`;
+    }
+    return this.write(project.cwd, 'tsconfig.json', `${JSON.stringify({ extends: preset }, null, 2)}\n`, opts);
+  }
+
+  private packageFile(project: Project, file: string): string {
+    const path = resolveFromProject(project.cwd, `${packageName(project.framework)}/${file}`);
+    const text = path && this.fs.readText(path);
+    if (!text) throw new Error(`${packageName(project.framework)} is not installed (missing ${file}).`);
+    return text;
+  }
+
+  async editorconfig(project: Project, opts: WriteOptions): Promise<string> {
+    return this.write(project.cwd, '.editorconfig', this.packageFile(project, 'editorconfig'), opts);
+  }
+
+  vscodeDefaults(project: Project, file: 'settings.json' | 'extensions.json'): string {
+    return this.packageFile(project, `vscode/${file}`);
+  }
+
+  /** Merges package defaults into .vscode/*.json; project keys win. */
+  vscodeFiles(project: Project): string[] {
+    return (['settings.json', 'extensions.json'] as const).map((file) => {
+      const path = join(project.cwd, '.vscode', file);
+      const before = this.fs.readText(path);
+      const after = this.vscode.merge(before, this.vscodeDefaults(project, file));
+      if (after === before) return `kept .vscode/${file} (already up to date)`;
+      this.fs.writeText(path, after);
+      return `${before === undefined ? 'created' : 'merged'} .vscode/${file}`;
+    });
+  }
+
+  /** Adds lint/lint:fix/typecheck scripts that don't exist yet. */
+  scripts(project: Project): string {
+    const path = join(project.cwd, 'package.json');
+    let text = this.fs.readText(path) ?? '{}';
+    const existing = this.fs.readJson<{ scripts?: Record<string, string> }>(path)?.scripts ?? {};
+    const wanted: Record<string, string> = { 'lint': 'eslint .', 'lint:fix': 'eslint . --fix', 'typecheck': 'tsc --noEmit' };
+    const added = Object.keys(wanted).filter(name => !(name in existing));
+    for (const name of added) text = applyEdits(text, modify(text, ['scripts', name], wanted[name], JSON_FORMAT));
+    if (added.length) this.fs.writeText(path, text);
+    return added.length ? `added scripts: ${added.join(', ')}` : 'kept package.json scripts';
+  }
+}
