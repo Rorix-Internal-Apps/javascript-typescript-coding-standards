@@ -158,3 +158,63 @@ describe('standards CLI on a `nest new` project', () => {
     expect(code).toBe(0);
   });
 });
+
+/**
+ * Generates a project with an official scaffolder into <temp>/app (scaffolders name the package
+ * after the folder, and temp folder names aren't valid package names), then runs the CLI there.
+ */
+function scaffold(prefix: string, command: string, args: string[]) {
+  const ctx = { dir: '' };
+  let root = '';
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), prefix));
+    execFileSync(command, args, { cwd: root, stdio: 'ignore' });
+    ctx.dir = join(root, 'app');
+  });
+  afterAll(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+  const runIn = (...cliArgs: string[]) => {
+    const r = spawnSync(process.execPath, [cli, ...cliArgs], { cwd: ctx.dir, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+    return { code: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+  return { ctx, runIn };
+}
+
+// Generator versions are pinned, so a scaffold only changes with a reviewed version bump.
+describe('standards CLI on a create-next-app project', () => {
+  const { runIn } = scaffold('standards-next-', 'npx', ['--yes', 'create-next-app@16.5.1', 'app', '--ts', '--eslint', '--app', '--no-tailwind', '--no-src-dir', '--import-alias', '@/*', '--use-npm', '--yes', '--disable-git']);
+
+  it('init --yes --force --fix replaces the Next ESLint config, and check passes', () => {
+    const init = runIn('init', '--yes', '--force', '--fix', ...packageArgs('next', 'react', 'ts-js'));
+    expect(init.out).toContain('Framework: next → @rorix/next-standards');
+    expect(init.out).toContain('replaced eslint.config.mjs');
+    expect(init.code).toBe(0);
+    const check = runIn('check');
+    expect(check.out).toMatch(/ESLint\s+✔ 0 errors/);
+    expect(check.out).toMatch(/TypeScript\s+✔ no errors/);
+    expect(check.code).toBe(0);
+  });
+
+  it('init without --force keeps the Next ESLint config and says so', () => {
+    const { out } = runIn('init', '--yes', '--no-install');
+    expect(out).toContain('kept eslint.config.mjs');
+  });
+});
+
+describe('standards CLI on a Vite React project', () => {
+  const { ctx, runIn } = scaffold('standards-vite-', 'npm', ['create', '--yes', 'vite@9.4.0', 'app', '--', '--template', 'react-ts', '--no-interactive']);
+
+  it('init --yes --fix sets up TypeScript 6, extends tsconfig.app.json, and check passes', () => {
+    const init = runIn('init', '--yes', '--fix', ...packageArgs('react', 'ts-js'));
+    expect(init.out).toContain('Framework: react → @rorix/react-standards');
+    expect(init.out).toMatch(/typescript 7\.\d+\.\d+ is newer than the standards support/);
+    expect(init.out).toContain('updated ./tsconfig.app.json');
+    expect(init.code).toBe(0);
+    const check = runIn('check');
+    expect(check.out).toMatch(/ESLint\s+✔ 0 errors/);
+    expect(check.out).toMatch(/TypeScript\s+✔ no errors/);
+    expect(check.code).toBe(0);
+    expect(spawnSync('npm', ['run', 'build'], { cwd: ctx.dir }).status).toBe(0);
+  });
+});

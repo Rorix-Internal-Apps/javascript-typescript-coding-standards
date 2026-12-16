@@ -23,9 +23,13 @@ export class PackageManagerService {
     return LOCKFILES.find(([file]) => this.fs.exists(join(cwd, file)))?.[1] ?? 'npm';
   }
 
-  /** Arguments that add dev dependencies. */
-  addDevArgs(pm: PackageManager, specs: string[]): string[] {
+  /**
+   * Arguments that add dev dependencies. `skipPeers`: npm treats a direct dependency's peers as top-level
+   * and refuses the install when one conflicts with the project (e.g. TypeScript 7 vs the typescript-eslint
+   * range); the caller then installs the right peer versions itself. Other package managers only warn.
+   */
+  addDevArgs(pm: PackageManager, specs: string[], { skipPeers = false } = {}): string[] {
     const verb = { npm: ['install', '--save-dev'], pnpm: ['add', '-D'], yarn: ['add', '-D'], bun: ['add', '-d'] }[pm];
-    return [...verb, ...specs];
+    return [...verb, ...(skipPeers && pm === 'npm' ? ['--legacy-peer-deps'] : []), ...specs];
   }
 }

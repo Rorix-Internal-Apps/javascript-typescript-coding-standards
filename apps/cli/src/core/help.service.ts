@@ -9,6 +9,7 @@ export const EXAMPLES: Record<string, string[]> = {
   init: [
     'standards init                       # detect everything, ask before replacing files',
     'standards init --yes                 # no questions (CI)',
+    'standards init --fix                 # also apply the formatting to your code',
     'standards init --framework nest      # skip detection',
     'standards init --pm pnpm --no-install # only write files',
   ],

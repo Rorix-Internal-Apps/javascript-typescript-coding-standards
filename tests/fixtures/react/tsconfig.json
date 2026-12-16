@@ -1,0 +1,5 @@
+{
+  "extends": "../../../packages/react-standards/tsconfig/tsconfig.json",
+  "compilerOptions": { "types": [] },
+  "include": ["**/*.ts", "**/*.tsx"]
+}

@@ -67,17 +67,37 @@ export class TemplateService {
     return this.write(project.cwd, 'eslint.config.mjs', eslintConfigTemplate(project.framework), opts);
   }
 
-  /** Creates tsconfig.json, or adds `extends` to an existing one that has none. */
+  /** A solution-style tsconfig (Vite) only references other configs: `files: []` + `references`. */
+  solutionReferences(cwd: string): string[] {
+    const config = this.fs.readJson<{ files?: unknown[]; references?: { path: string }[] }>(join(cwd, 'tsconfig.json'));
+    if (!config?.references?.length || config.files?.length !== 0) return [];
+    return config.references.map(r => (r.path.endsWith('.json') ? r.path : join(r.path, 'tsconfig.json')));
+  }
+
+  /** Adds `extends` to an existing tsconfig that has none. Returns undefined when nothing changed. */
+  private addExtends(cwd: string, file: string, preset: string): string | undefined {
+    const path = join(cwd, file);
+    const text = this.fs.readText(path);
+    if (text === undefined || this.fs.readJson<{ extends?: unknown }>(path)?.extends !== undefined) return undefined;
+    this.fs.writeText(path, applyEdits(text, modify(text, ['extends'], preset, { ...JSON_FORMAT, getInsertionIndex: () => 0 })));
+    return `updated ${file} (extends ${preset})`;
+  }
+
+  /**
+   * Creates tsconfig.json, or adds `extends` to an existing one that has none. For a solution-style
+   * tsconfig (Vite), adds it to the referenced app config (e.g. tsconfig.app.json) instead.
+   */
   async tsconfig(project: Project, opts: WriteOptions): Promise<string> {
     const preset = `${packageName(project.framework)}/tsconfig`;
-    const path = join(project.cwd, 'tsconfig.json');
-    const text = this.fs.readText(path);
-    const config = this.fs.readJson<{ extends?: unknown }>(path);
-    if (text !== undefined && config && config.extends === undefined) {
-      this.fs.writeText(path, applyEdits(text, modify(text, ['extends'], preset, { ...JSON_FORMAT, getInsertionIndex: () => 0 })));
-      return `updated tsconfig.json (extends ${preset})`;
+    const references = this.solutionReferences(project.cwd);
+    if (references.length) {
+      const app = references.filter(r => /(^|[./])app\.json$|app\/tsconfig\.json$/.test(r));
+      const done = app.map(r => this.addExtends(project.cwd, r, preset)).filter(Boolean);
+      if (done.length) return done.join(', ');
+      return `kept tsconfig.json (it only references ${references.join(', ')}; add "extends": "${preset}" to the one for your source code)`;
     }
-    return this.write(project.cwd, 'tsconfig.json', `${JSON.stringify({ extends: preset }, null, 2)}\n`, opts);
+    return this.addExtends(project.cwd, 'tsconfig.json', preset)
+      ?? this.write(project.cwd, 'tsconfig.json', `${JSON.stringify({ extends: preset }, null, 2)}\n`, opts);
   }
 
   private packageFile(project: Project, file: string): string {
