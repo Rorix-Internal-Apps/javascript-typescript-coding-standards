@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "@rorix/nest-standards",
+  "extends": "@rorix/node-standards/tsconfig",
+  "compilerOptions": {
+    // From the current `nest new` scaffold.
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "resolvePackageJsonExports": true,
+    "isolatedModules": true,
+    "allowSyntheticDefaultImports": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "strictPropertyInitialization": false,
+    // Nest injects by the constructor's parameter types, so classes must be value imports;
+    // the scaffold doesn't use `import type` for interfaces either.
+    "verbatimModuleSyntax": false
+  }
+}

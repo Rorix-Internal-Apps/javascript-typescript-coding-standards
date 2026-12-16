@@ -1,0 +1,4 @@
+{
+  "extends": "../../../packages/nest-standards/tsconfig/tsconfig.json",
+  "include": ["**/*.ts"]
+}

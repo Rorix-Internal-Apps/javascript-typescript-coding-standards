@@ -13,12 +13,64 @@ npx @rorix/standards check
 
 | Command | What it does |
 |---|---|
-| `standards init [--framework <name>] [--pm <pnpm\|npm\|yarn\|bun>] [--yes] [--force] [--no-install]` | Detects the framework and package manager, writes supply-chain hardening, installs the standards package and its peer tools, writes `eslint.config.mjs`, `tsconfig.json`, `.editorconfig`, merges `.vscode/settings.json` + `extensions.json`, and adds `lint`, `lint:fix` and `typecheck` scripts |
-| `standards check [--report-overrides] [--strict-protected]` | Runs ESLint (formatting included) and `tsc --noEmit`. `--report-overrides` lists every rule your project changed and where it was set; `--strict-protected` fails when a protected rule (e.g. `no-eval`) is off |
-| `standards fix` | Applies every safe auto-fix (never ESLint suggestions) and lists what still needs a developer |
-| `standards doctor` | Checks Node, the package and its peers, wrapper files, VS Code settings and install hardening |
+| [`standards init`](#standards-init) | Sets the project up: install hardening, the standards package and its peer tools, wrapper files, VS Code settings, scripts |
+| [`standards check`](#standards-check) | Runs ESLint (formatting included) and the type-checker; exits 1 on errors |
+| [`standards fix`](#standards-fix) | Applies every safe auto-fix, then lists what still needs a developer |
+| [`standards doctor`](#standards-doctor) | Verifies the setup and points at anything missing or out of range |
+| `standards help [command]` | Shows every command, or one command's options and examples (same as `--help`) |
+| `standards --version` | Prints the CLI version (`-V`) |
 
-Until a framework's own package is released, `init` uses its nearest base layer (for example `@rorix/ts-js-standards` for a Node project) and says so.
+Until a framework's own package is released, `init` uses its nearest base layer (for example `@rorix/ts-js-standards` for a React project) and says so.
+
+### `standards init`
+
+Detects the framework (from `package.json`) and package manager (`packageManager` field, then lockfile), then, in this order: writes install hardening, installs the standards package plus any peer tools of its layers that are missing or out of range, writes `eslint.config.mjs`, adds `extends` to `tsconfig.json` (or creates it), writes `.editorconfig`, merges `.vscode/settings.json` and `extensions.json`, and adds `lint`, `lint:fix` and `typecheck` scripts that don't exist yet.
+
+| Option | What it does |
+|---|---|
+| `--framework <name>` | Skip detection: `ts-js`, `node`, `nest`, `react`, `next`, `vue`, `nuxt`, `angular`, `astro` |
+| `--pm <name>` | Package manager: `pnpm`, `npm`, `yarn`, `bun` (default: detected) |
+| `-y, --yes` | Answer yes to every question (CI) |
+| `--force` | Replace existing wrapper files; shows a diff and asks first (unless `--yes`) |
+| `--no-install` | Only write files; install nothing |
+| `--package <spec...>` | Install the standards package from these specs instead of npm, e.g. local tarballs |
+
+```sh
+npx @rorix/standards init
+npx @rorix/standards init --yes --framework nest
+```
+
+### `standards check`
+
+Runs the project's own ESLint over the whole project (code, Markdown, YAML, formatting) and `tsc --noEmit` when there is a `tsconfig.json`. Prints ESLint's report for any problems, then one line per step.
+
+| Option | What it does |
+|---|---|
+| `--report-overrides` | Lists every rule your project changed compared to the package defaults (`+` added, `~` changed, `-` turned off) and the config block that set it |
+| `--strict-protected` | Exits 1 when a protected rule (`no-eval`, `no-new-func`, `no-implied-eval`) is turned off |
+
+```sh
+standards check --report-overrides
+```
+
+### `standards fix`
+
+Runs ESLint with every safe auto-fix (formatting included) and writes the files. ESLint *suggestions* (changes that may alter behaviour) are never applied; they stay as editor quick fixes. Ends with the files changed and the problems left, grouped by rule. No options yet.
+
+### `standards doctor`
+
+| Check | Fails the command? |
+|---|---|
+| Node version (`>=22.13`) | Yes |
+| Standards package installed | Yes |
+| Peer tools of every layer installed and in range | Yes |
+| `eslint.config.*` imports the standards package | Yes |
+| `tsconfig.json` extends the preset | No (warning) |
+| `.editorconfig` present | No (warning) |
+| `.vscode/settings.json` present, and which package defaults you overrode | No (warning) |
+| Install hardening in `pnpm-workspace.yaml` / `.npmrc` | No (warning) |
+| `lint` script runs ESLint | No (warning) |
+| No Prettier config or dependency left over | No (warning) |
 
 ## Safe by default
 

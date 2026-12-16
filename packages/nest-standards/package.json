@@ -1,0 +1,68 @@
+{
+  "name": "@rorix/nest-standards",
+  "version": "0.0.0",
+  "description": "ESLint, TypeScript and formatting standards for NestJS projects, matching the official nest new setup. No Prettier.",
+  "keywords": [
+    "eslint",
+    "eslint-config",
+    "typescript",
+    "coding-standards",
+    "linting",
+    "nestjs",
+    "nest",
+    "typescript-eslint",
+    "decorators"
+  ],
+  "license": "MIT",
+  "author": "Rorix",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards.git",
+    "directory": "packages/nest-standards"
+  },
+  "homepage": "https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/tree/main/packages/nest-standards#readme",
+  "bugs": "https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/issues",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tsconfig": "./tsconfig/tsconfig.json",
+    "./vscode/settings.json": "./vscode/settings.json",
+    "./vscode/extensions.json": "./vscode/extensions.json",
+    "./editorconfig": "./editorconfig",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "tsconfig",
+    "vscode",
+    "editorconfig",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/copy-license.mjs && node ../../scripts/layer-files.mjs && tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@rorix/node-standards": "workspace:^"
+  },
+  "peerDependencies": {},
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "tsup": "9.0.0",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
+  }
+}

@@ -1,7 +1,8 @@
+import { join } from 'node:path';
 import { Command, CommandRunner, Option } from 'nest-commander';
 import { satisfies } from 'semver';
 import { FsService } from '../core/fs.service.js';
-import { installed } from '../core/installed.js';
+import { installed, layerPeers } from '../core/installed.js';
 import { LoggerService } from '../core/logger.service.js';
 import { ProcessService } from '../core/process.service.js';
 import { FrameworkDetectorService } from '../detection/framework-detector.service.js';
@@ -16,7 +17,7 @@ interface InitOptions {
   yes?: boolean;
   force?: boolean;
   install?: boolean;
-  package?: string;
+  package?: string[];
 }
 
 @Command({ name: 'init', description: 'Install the standards package for this project and write its wrapper files' })
@@ -41,7 +42,7 @@ export class InitCommand extends CommandRunner {
     this.log.info(`Framework: ${project.detected} → ${packageName(project.framework)} · package manager: ${project.pm}`);
 
     const done = [this.hardening.apply(project)];
-    if (o.install !== false) done.push(...(await this.install(project, o.package ?? packageName(project.framework))));
+    if (o.install !== false) done.push(...(await this.install(project, o.package ?? [packageName(project.framework)])));
     done.push(
       await this.templates.eslintConfig(project, o),
       await this.templates.tsconfig(project, o),
@@ -50,18 +51,20 @@ export class InitCommand extends CommandRunner {
       this.templates.scripts(project),
     );
     for (const line of done) this.log.success(line);
+    const lint = this.fs.readJson<{ scripts?: Record<string, string> }>(join(project.cwd, 'package.json'))?.scripts?.lint;
+    if (lint && !lint.includes('eslint')) this.log.warn(`Your "lint" script runs \`${lint}\`, not ESLint. Change it to \`eslint .\` to use the standards.`);
     this.log.info('\nNext: commit the changes (including .vscode/) and run `standards check`.');
   }
 
-  /** Installs the standards package, then any of its peers that are missing or out of range. */
-  private async install(project: Project, spec: string): Promise<string[]> {
+  /** Installs the standards package, then any peer tools of its layers that are missing or out of range. */
+  private async install(project: Project, specs: string[]): Promise<string[]> {
     const add = async (specs: string[]) => {
       const { code } = await this.process.run(project.pm, this.pms.addDevArgs(project.pm, specs), { cwd: project.cwd });
       if (code !== 0) throw new Error(`${project.pm} failed to install ${specs.join(' ')}`);
     };
     const name = packageName(project.framework);
-    await add([spec]);
-    const peers = Object.entries(installed(this.fs, project.cwd, name)?.peerDependencies ?? {});
+    await add(specs);
+    const peers = Object.entries(layerPeers(this.fs, project.cwd, name));
     const needed = peers.filter(([peer, range]) => {
       const version = installed(this.fs, project.cwd, peer)?.version;
       return !version || !satisfies(version, range);
@@ -95,8 +98,8 @@ export class InitCommand extends CommandRunner {
     return false;
   }
 
-  @Option({ flags: '--package <spec>', description: 'Install the standards package from this spec, e.g. a local tarball' })
-  parsePackage(value: string): string {
-    return value;
+  @Option({ flags: '--package <spec...>', description: 'Install the standards package from these specs, e.g. local tarballs' })
+  parsePackage(value: string, previous: string[] = []): string[] {
+    return [...previous, value];
   }
 }

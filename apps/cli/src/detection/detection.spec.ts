@@ -30,8 +30,9 @@ describe('framework detection', () => {
   });
 
   it('uses the nearest released package and honours --framework', async () => {
-    const d = await detector({ 'package.json': pkg({ '@nestjs/core': '1' }) });
-    expect(d.detect('/project')).toMatchObject({ detected: 'nest', framework: 'ts-js' });
+    expect((await detector({ 'package.json': pkg({ '@nestjs/core': '1' }) })).detect('/project')).toMatchObject({ detected: 'nest', framework: 'nest' });
+    const d = await detector({ 'package.json': pkg({ next: '1' }) });
+    expect(d.detect('/project')).toMatchObject({ detected: 'next', framework: 'ts-js' });
     expect(d.detect('/project', { framework: 'ts-js' }).detected).toBe('ts-js');
   });
 

@@ -4,6 +4,7 @@ import { DoctorCommand } from './commands/doctor.command.js';
 import { FixCommand } from './commands/fix.command.js';
 import { InitCommand } from './commands/init.command.js';
 import { CoreModule } from './core/core.module.js';
+import { HelpService } from './core/help.service.js';
 import { FrameworkDetectorService } from './detection/framework-detector.service.js';
 import { PackageManagerService } from './detection/package-manager.service.js';
 import { HardeningService } from './hardening/hardening.service.js';
@@ -17,6 +18,7 @@ import { VscodeSettingsService } from './templates/vscode-settings.service.js';
 @Module({
   imports: [CoreModule],
   providers: [
+    HelpService,
     FrameworkDetectorService,
     PackageManagerService,
     TemplateService,
