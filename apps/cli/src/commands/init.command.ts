@@ -7,6 +7,7 @@ import { LoggerService } from '../core/logger.service.js';
 import { ProcessService } from '../core/process.service.js';
 import { FrameworkDetectorService } from '../detection/framework-detector.service.js';
 import { PackageManagerService } from '../detection/package-manager.service.js';
+import { WorkspacesService } from '../detection/workspaces.service.js';
 import { FRAMEWORKS, type Framework, lintRunsEslint, PACKAGE_MANAGERS, type PackageManager, packageName, type Project } from '../frameworks.js';
 import { HardeningService } from '../hardening/hardening.service.js';
 import { FixRunnerService } from '../lint/fix-runner.service.js';
@@ -35,12 +36,37 @@ export class InitCommand extends CommandRunner {
     private readonly process: ProcessService,
     private readonly fs: FsService,
     private readonly log: LoggerService,
+    private readonly workspaces: WorkspacesService,
   ) {
     super();
   }
 
+  /** Everything the user should act on, repeated at the end so it isn't lost in install output. */
+  private actions: string[] = [];
+  private label = '';
+
+  /** Prints a warning now and keeps it for the "Action needed" block. */
+  private warn(message: string): void {
+    this.log.warn(message);
+    this.actions.push(this.label ? `${this.label}: ${message}` : message);
+  }
+
   async run(_: string[], o: InitOptions): Promise<void> {
-    const project = this.detector.detect(process.cwd(), { framework: o.framework, pm: o.pm });
+    const root = process.cwd();
+    const targets = this.workspaces.targets(root);
+    const perPackage = targets.length > 1 || targets[0] !== root;
+    this.actions = [];
+    if (perPackage) this.log.info(`Workspace: setting up ${String(targets.length)} package(s); .editorconfig and .vscode/ go in the root.`);
+    for (const dir of targets) {
+      this.label = perPackage ? this.workspaces.label(root, dir) : '';
+      if (perPackage) this.log.info(`\n▸ ${this.label}`);
+      await this.initOne(this.detector.detect(dir, { framework: o.framework, pm: o.pm }), o, root);
+    }
+    this.log.actions(this.actions);
+    this.log.info(`\nNext: commit the changes (including .vscode/) and run \`standards check\`${o.fix ? '' : ' (`standards fix` applies the formatting)'}.`);
+  }
+
+  private async initOne(project: Project, o: InitOptions, root: string): Promise<void> {
     const islands = project.islands?.length ? ` · islands: ${project.islands.join(', ')}` : '';
     this.log.info(`Framework: ${project.framework} → ${packageName(project.framework)}${islands} · package manager: ${project.pm}`);
 
@@ -49,23 +75,27 @@ export class InitCommand extends CommandRunner {
     done.push(
       await this.templates.eslintConfig(project, o),
       await this.templates.tsconfig(project, o),
-      await this.templates.editorconfig(project, o),
-      ...this.templates.vscodeFiles(project),
+      await this.templates.editorconfig(project, o, root),
+      ...this.templates.vscodeFiles(project, root),
       this.templates.scripts(project, this.typecheckScript(project)),
     );
     for (const line of done) this.log.success(line);
+    // Outcomes that leave a decision to the user: a tsconfig that doesn't use the preset, no hardening.
+    for (const line of done.filter(l => /^kept .*\badd "/.test(l) || l.startsWith('no install hardening'))) this.actions.push(this.label ? `${this.label}: ${line}` : line);
     const eslintFile = this.templates.findEslintConfig(project.cwd);
     if (eslintFile && !this.fs.readText(join(project.cwd, eslintFile))?.includes(packageName(project.framework))) {
-      this.log.warn(`${eslintFile} doesn't use ${packageName(project.framework)}. Run \`standards init --force\` to replace it (you'll see a diff first).`);
+      this.warn(`${eslintFile} doesn't use ${packageName(project.framework)}. Run \`standards init --force\` to replace it (you'll see a diff first).`);
     }
     const scripts = this.fs.readJson<{ scripts?: Record<string, string> }>(join(project.cwd, 'package.json'))?.scripts;
     const lint = scripts?.lint;
-    if (lint && !lintRunsEslint(scripts)) this.log.warn(`Your "lint" script runs \`${lint}\`, not ESLint. Change it to \`eslint .\` to use the standards.`);
+    if (lint && !lintRunsEslint(scripts)) this.warn(`Your "lint" script runs \`${lint}\`, not ESLint. Change it to \`eslint .\` to use the standards.`);
     if (o.fix) {
       this.log.info('\nApplying safe auto-fixes (formatting included):');
-      this.log.summary(await this.fixer.fix(project));
+      const fixed = await this.fixer.fix(project);
+      this.log.summary(fixed);
+      const open = fixed.find(r => r.name === 'Still open' && !r.ok);
+      if (open) this.actions.push(`${this.label ? `${this.label}: ` : ''}${open.summary}: see "Still open" above, fix them, or record them with \`standards baseline\``);
     }
-    this.log.info(`\nNext: commit the changes (including .vscode/) and run \`standards check\`${o.fix ? '' : ' (`standards fix` applies the formatting)'}.`);
   }
 
   /** The `typecheck` script: the same command(s) `standards check` runs (tsc -b, vue-tsc, nuxi typecheck, ngc...). */
@@ -92,7 +122,7 @@ export class InitCommand extends CommandRunner {
       const version = installed(this.fs, project.cwd, peer)?.version;
       if (version && gtr(version, range)) {
         const why = peer === 'typescript' ? ' typescript-eslint, which every type-aware rule needs, supports TypeScript up to 6.0; 6.0 compiles the same code as 7.' : '';
-        this.log.warn(`${peer} ${version} is newer than the standards support (${range}); installing ${peer}@${range}.${why}`);
+        this.warn(`${peer} ${version} is newer than the standards support (${range}); installing ${peer}@${range}.${why}`);
       }
     }
     if (needed.length) await add(needed.map(([peer, range]) => `${peer}@${range}`));

@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { FsService } from '../core/fs.service.js';
 import type { Project } from '../frameworks.js';
@@ -33,12 +33,25 @@ const SETTINGS: Partial<Record<Project['pm'], { file: string; settings: Setting[
 export class HardeningService {
   constructor(private readonly fs: FsService) {}
 
+  /**
+   * Where the settings go: the workspace root a package belongs to, else the project itself. Never higher,
+   * so a user-level ~/.npmrc is never touched.
+   */
+  root(cwd: string): string {
+    for (let dir = cwd; dirname(dir) !== dir; dir = dirname(dir)) {
+      const pkg = this.fs.readJson<{ workspaces?: unknown }>(join(dir, 'package.json'));
+      if (this.fs.exists(join(dir, 'pnpm-workspace.yaml')) || pkg?.workspaces) return dir;
+    }
+    return cwd;
+  }
+
   /** Settings that are missing; undefined when we have no hardening for this package manager. */
-  missing(project: Project): { file: string; missing: string[] } | undefined {
+  missing(project: Project): { file: string; path: string; missing: string[] } | undefined {
     const spec = SETTINGS[project.pm];
     if (!spec) return undefined;
-    const text = this.fs.readText(join(project.cwd, spec.file)) ?? '';
-    return { file: spec.file, missing: spec.settings.filter(s => !s.present.test(text)).map(s => s.text) };
+    const path = join(this.root(project.cwd), spec.file);
+    const text = this.fs.readText(path) ?? '';
+    return { file: spec.file, path, missing: spec.settings.filter(s => !s.present.test(text)).map(s => s.text) };
   }
 
   /** Appends missing top-level settings; never changes existing ones. */
@@ -46,7 +59,7 @@ export class HardeningService {
     const result = this.missing(project);
     if (!result) return `no install hardening available for ${project.pm} yet (pnpm and npm are supported)`;
     if (!result.missing.length) return `kept ${result.file} (hardening already present)`;
-    const path = join(project.cwd, result.file);
+    const { path } = result;
     const current = this.fs.readText(path) ?? '';
     const sep = current === '' || current.endsWith('\n') ? '' : '\n';
     this.fs.writeText(path, `${current}${sep}${result.missing.join('\n')}\n`);

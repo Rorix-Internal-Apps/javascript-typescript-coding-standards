@@ -20,13 +20,15 @@ npx @rorix/standards init
 | Command | What it does | Example |
 |---|---|---|
 | `standards init` | Sets the project up (`--fix` also applies the formatting to your code): detects the framework and package manager, writes install hardening, installs the standards package and its peer tools, writes `eslint.config.mjs`, `tsconfig.json`, `.editorconfig`, merges `.vscode/settings.json` + `extensions.json`, adds `lint` / `lint:fix` / `typecheck` scripts. Never overwrites a file without `--force`. | `npx @rorix/standards init --yes` |
-| `standards check` | Runs ESLint (formatting included) and the type-checker. Exits 1 on errors. | `standards check --report-overrides` |
-| `standards fix` | Applies every safe auto-fix (formatting included), then lists what still needs a developer. | `standards fix` |
+| `standards check` | Runs ESLint (formatting included, baseline applied) and the type-checker. Exits 1 on errors. `--report-overrides`, `--strict-protected`, `--format json`. | `standards check --report-overrides` |
+| `standards fix` | Applies every safe auto-fix (formatting included), then lists what still needs a developer, with a hint per rule. `--dry-run` shows a diff; `--rule` and `--type layout` narrow it down. | `standards fix --dry-run` |
+| `standards baseline` | Adopts the standards in an existing project: fixes what it can, records the remaining errors in `eslint-suppressions.json` so CI passes while new code must comply. `--status`, `--prune`. | `standards baseline` |
+| `standards explain <rule>` | Shows a rule's final setting, the package default and the config blocks that set it. | `standards explain no-console` |
 | `standards doctor` | Checks the setup: Node version, package and peer versions, wrapper files, VS Code settings, install hardening, leftover Prettier or non-ESLint `lint` script. | `standards doctor` |
 | `standards help [command]` | Shows all commands, or one command's options and examples. Same as `--help`. | `standards help init` |
 | `standards --version` | Prints the CLI version. | `standards -V` |
 
-Every option is listed in the [CLI README](./apps/cli/README.md).
+Every option is listed in the [CLI README](./apps/cli/README.md). In a monorepo, run the commands at the root: they run per workspace package.
 
 ## Installing a package directly (without the CLI)
 

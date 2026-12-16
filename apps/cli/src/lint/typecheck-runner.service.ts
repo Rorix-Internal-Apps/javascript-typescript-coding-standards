@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { FsService } from '../core/fs.service.js';
+import { binPath } from '../core/installed.js';
 import { ProcessService } from '../core/process.service.js';
 import type { Project, StepResult } from '../frameworks.js';
 import { TemplateService } from '../templates/template.service.js';
@@ -38,8 +39,8 @@ export class TypecheckRunnerService {
     const failures: string[] = [];
     let errors = 0;
     for (const command of commands) {
-      const bin = join(project.cwd, 'node_modules', '.bin', command.bin);
-      if (!this.fs.exists(bin)) return { name: 'TypeScript', ok: false, summary: `${command.bin} is not installed (run standards init)` };
+      const bin = binPath(this.fs, project.cwd, command.bin);
+      if (!bin) return { name: 'TypeScript', ok: false, summary: `${command.bin} is not installed (run standards init)` };
       const { code, output } = await this.process.run(bin, command.args, { cwd: project.cwd, quiet: true });
       if (code !== 0) {
         errors += output.match(/error.{0,12}TS\d+/g)?.length ?? 0;

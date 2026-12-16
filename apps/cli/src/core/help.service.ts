@@ -18,8 +18,20 @@ export const EXAMPLES: Record<string, string[]> = {
     'standards check --report-overrides   # list rules your project changed',
     'standards check --strict-protected   # fail if e.g. no-eval is off',
   ],
-  fix: ['standards fix'],
+  fix: [
+    'standards fix',
+    'standards fix --dry-run              # show the diff, write nothing',
+    'standards fix --type layout          # formatting only',
+    'standards fix --rule @stylistic/quotes src/',
+  ],
+  baseline: [
+    'standards baseline                   # fix, then suppress the remaining errors',
+    'standards baseline --rule @typescript-eslint/no-explicit-any',
+    'standards baseline --status',
+    'standards baseline --prune           # after fixing some',
+  ],
   doctor: ['standards doctor'],
+  explain: ['standards explain no-console', 'standards explain @stylistic/quotes --file src/main.ts'],
 };
 
 const block = (lines: string[]): string => `\nExamples:\n${lines.map(l => `  $ ${l}`).join('\n')}\n`;

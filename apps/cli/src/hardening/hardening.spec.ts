@@ -28,3 +28,19 @@ describe('hardening', () => {
     expect(new HardeningService(memoryFs()).apply(project('yarn'))).toMatch(/no install hardening/);
   });
 });
+
+describe('hardening location', () => {
+  it('uses the workspace root for a workspace package, and never goes higher', () => {
+    const fs = memoryFs({ 'package.json': '{ "workspaces": ["packages/*"] }', 'packages/api/package.json': '{}' });
+    const service = new HardeningService(fs);
+    expect(service.root('/project/packages/api')).toBe('/project');
+    service.apply({ cwd: '/project/packages/api', framework: 'node', pm: 'npm' });
+    expect(fs.files.get('/project/.npmrc')).toContain('min-release-age=7');
+    expect(fs.files.has('/project/packages/api/.npmrc')).toBe(false);
+  });
+
+  it('a standalone project keeps its own file (a ~/.npmrc above it is never used)', () => {
+    const fs = memoryFs({ '.npmrc': 'registry=x', 'app/package.json': '{}' }, '/home');
+    expect(new HardeningService(fs).root('/home/app')).toBe('/home/app');
+  });
+});

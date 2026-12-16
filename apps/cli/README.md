@@ -16,6 +16,8 @@ npx @rorix/standards check
 | [`standards init`](#standards-init) | Sets the project up: install hardening, the standards package and its peer tools, wrapper files, VS Code settings, scripts |
 | [`standards check`](#standards-check) | Runs ESLint (formatting included) and the type-checker; exits 1 on errors |
 | [`standards fix`](#standards-fix) | Applies every safe auto-fix, then lists what still needs a developer |
+| [`standards baseline`](#standards-baseline) | Adopts the standards in an existing project: fixes what it can, records the remaining errors so only new code must comply |
+| [`standards explain <rule>`](#standards-explain) | Shows a rule's final setting, the package default and the config blocks that set it |
 | [`standards doctor`](#standards-doctor) | Verifies the setup and points at anything missing or out of range |
 | `standards help [command]` | Shows every command, or one command's options and examples (same as `--help`) |
 | `standards --version` | Prints the CLI version (`-V`) |
@@ -23,6 +25,8 @@ npx @rorix/standards check
 ### `standards init`
 
 Detects the framework (from `package.json`; for Astro also its React/Vue islands) and package manager (`packageManager` field, then lockfile), then, in this order: writes install hardening, installs the standards package plus any peer tools of its layers that are missing or out of range, writes `eslint.config.mjs`, adds `extends` to `tsconfig.json` (or creates it), writes `.editorconfig`, merges `.vscode/settings.json` and `extensions.json`, and adds `lint`, `lint:fix` and `typecheck` scripts that don't exist yet.
+
+It ends with an **Action needed** block that repeats everything you should act on (a leftover ESLint config, a `lint` script that doesn't run ESLint, a TypeScript version it had to change, a tsconfig that doesn't use the preset, problems `--fix` couldn't fix), so nothing is lost in the package manager's install output. In a monorepo, each item names its package.
 
 | Option | What it does |
 |---|---|
@@ -51,15 +55,60 @@ Runs the project's own ESLint over the whole project (code, Markdown, YAML, form
 | Option | What it does |
 |---|---|
 | `--report-overrides` | Lists every rule your project changed compared to the package defaults (`+` added, `~` changed, `-` turned off) and the config block that set it |
-| `--strict-protected` | Exits 1 when a protected rule (`no-eval`, `no-new-func`, `no-implied-eval`) is turned off |
+| `--strict-protected` | Exits 1 when a protected rule (`no-eval`, `no-new-func`, `no-implied-eval`, `react-hooks/rules-of-hooks`...) is turned off |
+| `--format <text\|json>` | `json` prints one JSON document (steps and every problem with file, line, rule) for CI and tools |
+
+ESLint runs with the project's bulk suppressions applied, so a [baseline](#standards-baseline) counts; `check` shows how many problems it still holds.
 
 ```sh
 standards check --report-overrides
+standards check --format json > lint-report.json
 ```
 
 ### `standards fix`
 
-Runs ESLint with every safe auto-fix (formatting included) and writes the files. ESLint *suggestions* (changes that may alter behaviour) are never applied; they stay as editor quick fixes. Ends with the files changed and the problems left, grouped by rule. No options yet.
+Runs ESLint with safe auto-fixes (formatting included) and writes the files. ESLint *suggestions* (changes that may alter behaviour) are never applied; they stay as editor quick fixes. Ends with the files changed and the problems left, grouped by rule, each with a one-line hint and link from the rule's docs.
+
+| Option | What it does |
+|---|---|
+| `[paths...]` | Only these files or folders (default: the whole project) |
+| `--dry-run` | Show the changes as a diff; write nothing |
+| `--rule <name>` | Only fix this rule (repeatable: `--rule a --rule b`) |
+| `--type <type>` | Only this fix type, repeatable: `problem`, `suggestion`, `layout` (formatting only), `directive` |
+
+```sh
+standards fix --dry-run
+standards fix --type layout
+standards fix --rule @stylistic/quotes src/
+```
+
+### `standards baseline`
+
+Adopts the standards in an existing project with ESLint's bulk suppressions: runs `eslint . --fix`, then records the remaining **errors** in `eslint-suppressions.json`. `standards check` then passes, while any new violation still fails. Warnings are not suppressed (ESLint only suppresses errors); the command says when some remain. Commit `eslint-suppressions.json`; `standards doctor` warns when it isn't tracked by git.
+
+| Option | What it does |
+|---|---|
+| `--rule <name>` | Only baseline this rule (repeatable) |
+| `--prune` | Remove suppressions for problems that are fixed |
+| `--status` | Show the remaining baseline per rule |
+
+```sh
+standards baseline
+standards baseline --status
+standards baseline --prune
+```
+
+### `standards explain`
+
+`standards explain <rule> [--file <path>]` shows, for one file of each type in the project (or the given file): the rule's final setting, the package default, and every config block that sets it, in order (the last one wins). It also says whether the rule is protected.
+
+```text
+no-eval (protected: standards check warns if it is turned off)
+  src/index.ts
+    setting:         warn
+    package default: error
+    set by:          @rorix/ts-js/rules → project/rules
+```
 
 ### `standards doctor`
 
@@ -67,7 +116,8 @@ Runs ESLint with every safe auto-fix (formatting included) and writes the files.
 |---|---|
 | Node version (`>=22.13`) | Yes |
 | Standards package installed | Yes |
-| Peer tools of every layer installed and in range | Yes |
+| Peer tools of every layer (and of Astro islands) installed and in range | Yes |
+| The type-check tool (`tsc`, `vue-tsc`, `nuxi`, `ngc` or `astro`) installed | Yes |
 | `eslint.config.*` imports the standards package | Yes |
 | `tsconfig.json` extends the preset | No (warning) |
 | `.editorconfig` present | No (warning) |
@@ -76,6 +126,23 @@ Runs ESLint with every safe auto-fix (formatting included) and writes the files.
 | `lint` script runs ESLint (directly or through `lint:*` scripts) | No (warning) |
 | Nuxt: `@nuxt/eslint` module enabled | No (warning) |
 | No Prettier config or dependency left over | No (warning) |
+| `eslint-suppressions.json` committed, when there is one | No (warning) |
+
+## Monorepos
+
+At the root of a workspace (`pnpm-workspace.yaml` `packages`, or `package.json` `workspaces` for npm, Yarn and Bun) that has no ESLint config of its own, `init`, `check`, `fix` and `doctor` run once per workspace package, each with its own framework. `.editorconfig`, `.vscode/` and the install hardening go in the root, where editors and package managers read them; each package's VS Code defaults are merged in. With a root ESLint config, the root is treated as one project, because that config already lints the whole repo. Run `baseline` and `explain` inside a package.
+
+```text
+$ standards check
+▸ packages/api
+Preset: @rorix/node-standards@0.1.0
+ESLint       ✔ 0 errors, 0 warnings (formatting included)
+TypeScript   ✔ no errors (tsc)
+
+▸ packages/web
+Preset: @rorix/react-standards@0.1.0
+...
+```
 
 ## Safe by default
 
