@@ -5,7 +5,7 @@ import { FsService } from '../core/fs.service.js';
 import { LoggerService } from '../core/logger.service.js';
 import { resolveFromProject } from '../core/project-require.js';
 import { PromptService } from '../core/prompt.service.js';
-import { factoryName, type Framework, packageName, type Project } from '../frameworks.js';
+import { factoryName, type Framework, type Island, packageName, type Project } from '../frameworks.js';
 import { VscodeSettingsService } from './vscode-settings.service.js';
 
 export const ESLINT_CONFIG_FILES = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts', 'eslint.config.mts', 'eslint.config.cts'];
@@ -22,11 +22,12 @@ export function lineDiff(before: string, after: string): string {
   return [...a.filter(l => !b.includes(l)).map(l => `- ${l}`), ...b.filter(l => !a.includes(l)).map(l => `+ ${l}`)].join('\n');
 }
 
-export function eslintConfigTemplate(f: Framework): string {
+export function eslintConfigTemplate(f: Framework, islands: Island[] = []): string {
   const docs = `// Defaults: https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/tree/main/packages/${f}-standards#readme`;
   // Nuxt: our items go into Nuxt's generated withNuxt (or its CI fallback when .nuxt isn't prepared).
   if (f === 'nuxt') return `import { withNuxtStandards } from '${packageName(f)}';\n\n${docs}\nexport default withNuxtStandards();\n`;
-  return `import { ${factoryName(f)} } from '${packageName(f)}';\n\n${docs}\nexport default ${factoryName(f)}();\n`;
+  const options = islands.length ? `{ islands: [${islands.map(i => `'${i}'`).join(', ')}] }` : '';
+  return `import { ${factoryName(f)} } from '${packageName(f)}';\n\n${docs}\nexport default ${factoryName(f)}(${options});\n`;
 }
 
 const JSON_FORMAT = { formattingOptions: { insertSpaces: true, tabSize: 2, eol: '\n' } };
@@ -63,7 +64,7 @@ export class TemplateService {
   /** Writes eslint.config.mjs; with --force, replaces an existing config in place (e.g. create-vue's eslint.config.ts). */
   async eslintConfig(project: Project, opts: WriteOptions): Promise<string> {
     const existing = this.findEslintConfig(project.cwd);
-    return this.write(project.cwd, existing ?? 'eslint.config.mjs', eslintConfigTemplate(project.framework), opts);
+    return this.write(project.cwd, existing ?? 'eslint.config.mjs', eslintConfigTemplate(project.framework, project.islands), opts);
   }
 
   /** A solution-style tsconfig (Vite) only references other configs: `files: []` + `references`. */

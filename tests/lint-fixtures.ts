@@ -5,10 +5,13 @@ import { ESLint, type Linter } from 'eslint';
 
 export const fixturesRoot = fileURLToPath(new URL('fixtures/', import.meta.url));
 
-/** Rule IDs listed in a fixture's first line: `// expect: a, b`, `# expect: a` or `<!-- expect: a -->`. */
+/**
+ * Rule IDs listed near the top of a fixture: `// expect: a, b`, `# expect: a` or `<!-- expect: a -->`,
+ * in the first three lines (an .astro file starts with its `---` frontmatter fence).
+ */
 export function expectedRules(file: string): string[] {
-  const firstLine = readFileSync(file, 'utf8').split('\n')[0] ?? '';
-  const match = /expect:\s*(.+?)\s*(?:-->)?$/.exec(firstLine);
+  const head = readFileSync(file, 'utf8').split('\n').slice(0, 3);
+  const match = head.map(line => /expect:\s*(.+?)\s*(?:-->)?$/.exec(line)).find(Boolean);
   return match?.[1] ? match[1].split(',').map(r => r.trim()).sort() : [];
 }
 

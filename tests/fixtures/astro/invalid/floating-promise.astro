@@ -1,0 +1,10 @@
+---
+// expect: @typescript-eslint/no-floating-promises
+async function load(): Promise<void> {
+  await Promise.resolve();
+}
+
+load();
+---
+
+<p>Loaded</p>

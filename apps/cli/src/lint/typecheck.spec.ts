@@ -22,7 +22,7 @@ async function command(framework: Framework, files: Record<string, string>) {
       { provide: LoggerService, useValue: {} },
     ],
   }).compile();
-  const project: Project = { cwd: '/project', detected: framework, framework, pm: 'npm' };
+  const project: Project = { cwd: '/project', framework, pm: 'npm' };
   return module.get(TypecheckRunnerService).commands(project);
 }
 
@@ -35,6 +35,7 @@ describe('type-check command', () => {
     ['vue', { 'tsconfig.json': solution }, 'vue-tsc --build'],
     ['vue', { 'tsconfig.json': '{}' }, 'vue-tsc --noEmit'],
     ['nuxt', {}, 'nuxi typecheck'],
+    ['astro', { 'tsconfig.json': '{}' }, 'astro check'],
     ['angular', { 'tsconfig.json': JSON.stringify({ compilerOptions: {}, files: [], references: [{ path: './tsconfig.app.json' }, { path: './tsconfig.spec.json' }] }) }, 'ngc -p ./tsconfig.app.json --noEmit && ngc -p ./tsconfig.spec.json --noEmit'],
   ] as const)('%s %j → %s', async (framework, files, expected) => {
     const commands = await command(framework, files);

@@ -1,0 +1,6 @@
+---
+// expect: astro/no-conflict-set-directives
+const html = '<b>bold</b>';
+---
+
+<div set:html={html} set:text={html} />

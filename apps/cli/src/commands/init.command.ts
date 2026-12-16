@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { Command, CommandRunner, Option } from 'nest-commander';
 import { gtr, satisfies } from 'semver';
 import { FsService } from '../core/fs.service.js';
-import { installed, layerPeers } from '../core/installed.js';
+import { installed, projectPeers } from '../core/installed.js';
 import { LoggerService } from '../core/logger.service.js';
 import { ProcessService } from '../core/process.service.js';
 import { FrameworkDetectorService } from '../detection/framework-detector.service.js';
@@ -41,13 +41,11 @@ export class InitCommand extends CommandRunner {
 
   async run(_: string[], o: InitOptions): Promise<void> {
     const project = this.detector.detect(process.cwd(), { framework: o.framework, pm: o.pm });
-    if (project.framework !== project.detected) {
-      this.log.warn(`${packageName(project.detected)} isn't released yet; using ${packageName(project.framework)}, its base layer.`);
-    }
-    this.log.info(`Framework: ${project.detected} → ${packageName(project.framework)} · package manager: ${project.pm}`);
+    const islands = project.islands?.length ? ` · islands: ${project.islands.join(', ')}` : '';
+    this.log.info(`Framework: ${project.framework} → ${packageName(project.framework)}${islands} · package manager: ${project.pm}`);
 
     const done = [this.hardening.apply(project)];
-    if (o.install !== false) done.push(...(await this.install(project, o.package ?? [packageName(project.framework)])));
+    if (o.install !== false) done.push(...(await this.install(project, o.package ?? [project.framework, ...(project.islands ?? [])].map(packageName))));
     done.push(
       await this.templates.eslintConfig(project, o),
       await this.templates.tsconfig(project, o),
@@ -85,7 +83,7 @@ export class InitCommand extends CommandRunner {
     const name = packageName(project.framework);
     // Peers are resolved in the second step, once we can read the ranges from the installed package.
     await add(specs, { skipPeers: true });
-    const peers = Object.entries(layerPeers(this.fs, project.cwd, name));
+    const peers = Object.entries(projectPeers(this.fs, project));
     const needed = peers.filter(([peer, range]) => {
       const version = installed(this.fs, project.cwd, peer)?.version;
       return !version || !satisfies(version, range);
