@@ -1,0 +1,5 @@
+{
+  // VS Code's HTML formatter flattens Angular control flow (@if, @for, @defer): it puts their content at the
+  // block's own level. Templates are kept consistent by EditorConfig and angular-eslint's template rules instead.
+  "[html]": { "editor.formatOnSave": false }
+}

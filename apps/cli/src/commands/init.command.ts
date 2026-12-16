@@ -10,6 +10,7 @@ import { PackageManagerService } from '../detection/package-manager.service.js';
 import { FRAMEWORKS, type Framework, lintRunsEslint, PACKAGE_MANAGERS, type PackageManager, packageName, type Project } from '../frameworks.js';
 import { HardeningService } from '../hardening/hardening.service.js';
 import { FixRunnerService } from '../lint/fix-runner.service.js';
+import { TypecheckRunnerService } from '../lint/typecheck-runner.service.js';
 import { TemplateService } from '../templates/template.service.js';
 
 interface InitOptions {
@@ -30,6 +31,7 @@ export class InitCommand extends CommandRunner {
     private readonly templates: TemplateService,
     private readonly hardening: HardeningService,
     private readonly fixer: FixRunnerService,
+    private readonly typecheck: TypecheckRunnerService,
     private readonly process: ProcessService,
     private readonly fs: FsService,
     private readonly log: LoggerService,
@@ -51,7 +53,7 @@ export class InitCommand extends CommandRunner {
       await this.templates.tsconfig(project, o),
       await this.templates.editorconfig(project, o),
       ...this.templates.vscodeFiles(project),
-      this.templates.scripts(project),
+      this.templates.scripts(project, this.typecheckScript(project)),
     );
     for (const line of done) this.log.success(line);
     const eslintFile = this.templates.findEslintConfig(project.cwd);
@@ -66,6 +68,12 @@ export class InitCommand extends CommandRunner {
       this.log.summary(await this.fixer.fix(project));
     }
     this.log.info(`\nNext: commit the changes (including .vscode/) and run \`standards check\`${o.fix ? '' : ' (`standards fix` applies the formatting)'}.`);
+  }
+
+  /** The `typecheck` script: the same command(s) `standards check` runs (tsc -b, vue-tsc, nuxi typecheck, ngc...). */
+  private typecheckScript(project: Project): string {
+    const commands = this.typecheck.commands(project);
+    return commands.length ? commands.map(c => [c.bin, ...c.args].join(' ')).join(' && ') : 'tsc --noEmit';
   }
 
   /** Installs the standards package, then any peer tools of its layers that are missing or out of range. */

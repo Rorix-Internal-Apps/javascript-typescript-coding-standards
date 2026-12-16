@@ -20,7 +20,7 @@ npx @rorix/standards check
 | `standards help [command]` | Shows every command, or one command's options and examples (same as `--help`) |
 | `standards --version` | Prints the CLI version (`-V`) |
 
-Until a framework's own package is released, `init` uses its nearest base layer (for example `@rorix/ts-js-standards` for an Angular project) and says so.
+Until a framework's own package is released, `init` uses its nearest base layer (for example `@rorix/ts-js-standards` for an Astro project) and says so.
 
 ### `standards init`
 
@@ -42,13 +42,13 @@ npx @rorix/standards init --yes --framework nest
 npx @rorix/standards init --force --fix   # create-next-app: replace its ESLint config, apply the formatting
 ```
 
-An existing `tsconfig.json` is never replaced: `init` only adds `extends` when there is none (for create-vue and Vite, in `tsconfig.app.json`; Nuxt generates its own). `--force` replaces an existing ESLint config in place, keeping its file name (create-vue's `eslint.config.ts`).
+An existing `tsconfig.json` is never replaced: `init` only adds `extends` when there is none (for create-vue and Vite, in `tsconfig.app.json`; for Angular, in the root `tsconfig.json` that the app and spec configs extend; Nuxt generates its own). The `typecheck` script it adds runs the same command as `standards check`. `--force` replaces an existing ESLint config in place, keeping its file name (create-vue's `eslint.config.ts`).
 
 If the project's TypeScript is newer than typescript-eslint supports (TypeScript 7, as Vite now scaffolds), `init` installs the newest supported version (6.0) and says so.
 
 ### `standards check`
 
-Runs the project's own ESLint over the whole project (code, Markdown, YAML, formatting) and its type-checker: `tsc --noEmit` (`tsc -b` for solution-style tsconfigs), `vue-tsc` for Vue, `nuxi typecheck` for Nuxt. Prints ESLint's report for any problems, then one line per step.
+Runs the project's own ESLint over the whole project (code, Markdown, YAML, formatting) and its type-checker: `tsc --noEmit` (`tsc -b` for solution-style tsconfigs), `vue-tsc` for Vue, `nuxi typecheck` for Nuxt, `ngc -p <tsconfig> --noEmit` per config for Angular (templates included). Prints ESLint's report for any problems, then one line per step.
 
 | Option | What it does |
 |---|---|
