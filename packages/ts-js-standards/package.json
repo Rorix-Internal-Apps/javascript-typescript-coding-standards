@@ -1,0 +1,79 @@
+{
+  "name": "@rorix/ts-js-standards",
+  "version": "0.0.0",
+  "description": "ESLint, TypeScript and formatting standards for TypeScript and JavaScript projects, built on the official ESLint and typescript-eslint presets. No Prettier.",
+  "keywords": [
+    "eslint",
+    "eslint-config",
+    "typescript",
+    "coding-standards",
+    "linting",
+    "typescript-eslint",
+    "eslint-stylistic",
+    "flat-config"
+  ],
+  "license": "MIT",
+  "author": "Rorix",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards.git",
+    "directory": "packages/ts-js-standards"
+  },
+  "homepage": "https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/tree/main/packages/ts-js-standards#readme",
+  "bugs": "https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/issues",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./tsconfig": "./tsconfig/tsconfig.json",
+    "./vscode/settings.json": "./vscode/settings.json",
+    "./vscode/extensions.json": "./vscode/extensions.json",
+    "./editorconfig": "./editorconfig",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "tsconfig",
+    "vscode",
+    "editorconfig",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/copy-license.mjs && tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.0",
+    "@eslint/js": "^10.0.0",
+    "@eslint/markdown": "^9.0.0",
+    "@stylistic/eslint-plugin": "^6.1.0",
+    "eslint": "^10.0.0",
+    "eslint-plugin-yml": "^3.10.0",
+    "typescript": ">=5.8.0 <6.1.0",
+    "typescript-eslint": "^8.75.0"
+  },
+  "devDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
+    "@eslint/js": "10.0.1",
+    "@eslint/markdown": "9.0.0",
+    "@stylistic/eslint-plugin": "6.1.0",
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "eslint-plugin-yml": "3.10.1",
+    "tsup": "9.0.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "4.1.12"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

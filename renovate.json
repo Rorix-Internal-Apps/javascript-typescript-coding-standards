@@ -1,0 +1,20 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "automerge": false,
+  "rangeStrategy": "pin",
+  "packageRules": [
+    { "matchDepTypes": ["peerDependencies"], "rangeStrategy": "widen" },
+    { "groupName": "ESLint core + typescript-eslint", "matchPackageNames": ["eslint", "@eslint/**", "typescript-eslint", "@typescript-eslint/**", "@stylistic/**", "@eslint-community/**", "eslint-plugin-yml"] },
+    { "groupName": "Node lint plugins", "matchPackageNames": ["eslint-plugin-n", "@tsconfig/node*"] },
+    { "groupName": "React lint plugins", "matchPackageNames": ["eslint-plugin-react", "eslint-plugin-react-hooks", "eslint-plugin-jsx-a11y"] },
+    { "groupName": "Next.js lint plugins", "matchPackageNames": ["eslint-config-next", "@next/**"] },
+    { "groupName": "Vue lint plugins", "matchPackageNames": ["eslint-plugin-vue", "@vue/eslint-config-typescript", "@vue/tsconfig", "vue-tsc"] },
+    { "groupName": "Nuxt lint plugins", "matchPackageNames": ["@nuxt/eslint", "@nuxt/eslint-config"] },
+    { "groupName": "Angular lint plugins", "matchPackageNames": ["angular-eslint", "@angular-eslint/**"] },
+    { "groupName": "Astro lint plugins", "matchPackageNames": ["eslint-plugin-astro", "@astrojs/check"] },
+    { "groupName": "NestJS", "matchPackageNames": ["@nestjs/**", "nest-commander"] }
+  ]
+}
