@@ -11,7 +11,11 @@
     "angular",
     "angular-eslint",
     "templates",
-    "accessibility"
+    "accessibility",
+    "flat-config",
+    "typescript-eslint",
+    "angular-cli",
+    "strict-mode"
   ],
   "license": "MIT",
   "author": "Rorix",

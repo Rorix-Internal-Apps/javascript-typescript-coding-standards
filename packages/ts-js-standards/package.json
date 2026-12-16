@@ -10,7 +10,11 @@
     "linting",
     "typescript-eslint",
     "eslint-stylistic",
-    "flat-config"
+    "flat-config",
+    "eslint-flat-config",
+    "prettier-alternative",
+    "javascript",
+    "code-style"
   ],
   "license": "MIT",
   "author": "Rorix",

@@ -2,7 +2,7 @@
 
 ESLint, TypeScript and formatting standards for React projects, built on eslint-plugin-react, react-hooks (React Compiler rules) and jsx-a11y. No Prettier.
 
-Extends [`@rorix/ts-js-standards`](../ts-js-standards/README.md): everything there applies here too.
+Extends [`@rorix/ts-js-standards`](https://www.npmjs.com/package/@rorix/ts-js-standards): everything there applies here too.
 
 ## Quick start
 
@@ -43,7 +43,7 @@ Vite's `tsconfig.json` only references `tsconfig.app.json` and `tsconfig.node.js
 
 ## Options and overrides
 
-Same options as [`@rorix/ts-js-standards`](../ts-js-standards/README.md#options), plus `a11y`:
+Same options as [`@rorix/ts-js-standards`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options), plus `a11y`:
 
 ```js
 export default reactStandards(
@@ -56,8 +56,8 @@ export default reactStandards(
 
 ### How do I set up ESLint flat config for React with TypeScript?
 
-Use `reactStandards()`: typescript-eslint's type-checked presets plus the React, Hooks and accessibility plugins, with formatting.
+Use `reactStandards()` from `@rorix/react-standards`. It combines typescript-eslint's type-checked presets with the React, Hooks and accessibility plugins and formatting rules.
 
 ## License
 
-[MIT](./LICENSE) © Rorix
+[MIT](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/LICENSE) © Rorix

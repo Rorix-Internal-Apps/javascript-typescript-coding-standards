@@ -2,7 +2,7 @@
 
 ESLint, TypeScript and formatting standards for Vue projects, built on eslint-plugin-vue and @vue/tsconfig. ESLint formats whole .vue files. No Prettier.
 
-Extends [`@rorix/ts-js-standards`](../ts-js-standards/README.md): everything there applies here too, in `.vue` files as well.
+Extends [`@rorix/ts-js-standards`](https://www.npmjs.com/package/@rorix/ts-js-standards): everything there applies here too, in `.vue` files as well.
 
 ## Quick start
 
@@ -39,7 +39,7 @@ create-vue's `tsconfig.app.json` already extends `@vue/tsconfig`; `init` keeps i
 
 ## Options and overrides
 
-Same options as [`@rorix/ts-js-standards`](../ts-js-standards/README.md#options):
+Same options as [`@rorix/ts-js-standards`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options):
 
 ```js
 export default vueStandards(
@@ -52,8 +52,8 @@ export default vueStandards(
 
 ### How do I lint Vue single-file components with TypeScript and ESLint flat config?
 
-Use `vueStandards()`. It sets up vue-eslint-parser with typescript-eslint inside `<script lang="ts">`, including type-aware rules.
+Use `vueStandards()` from `@rorix/vue-standards`. It sets up vue-eslint-parser with typescript-eslint inside `<script lang="ts">`, including type-aware rules.
 
 ## License
 
-[MIT](./LICENSE) © Rorix
+[MIT](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/LICENSE) © Rorix

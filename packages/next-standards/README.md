@@ -2,7 +2,7 @@
 
 ESLint, TypeScript and formatting standards for Next.js, built on the official Next.js config (eslint-config-next). No Prettier.
 
-Extends [`@rorix/react-standards`](../react-standards/README.md) and [`@rorix/ts-js-standards`](../ts-js-standards/README.md).
+Extends [`@rorix/react-standards`](https://www.npmjs.com/package/@rorix/react-standards) and [`@rorix/ts-js-standards`](https://www.npmjs.com/package/@rorix/ts-js-standards).
 
 ## Quick start
 
@@ -40,7 +40,7 @@ How it composes with eslint-config-next:
 
 ## Options and overrides
 
-Same options as [`@rorix/react-standards`](../react-standards/README.md#options-and-overrides):
+Same options as [`@rorix/react-standards`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/react-standards/README.md#options-and-overrides):
 
 ```js
 export default nextStandards(
@@ -56,4 +56,4 @@ Install `@rorix/next-standards` (or run `npx @rorix/standards init`) and export 
 
 ## License
 
-[MIT](./LICENSE) © Rorix
+[MIT](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/LICENSE) © Rorix

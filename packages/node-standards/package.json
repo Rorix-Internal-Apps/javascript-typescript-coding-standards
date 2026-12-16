@@ -11,7 +11,11 @@
     "nodejs",
     "node",
     "eslint-plugin-n",
-    "tsconfig"
+    "tsconfig",
+    "flat-config",
+    "typescript-eslint",
+    "node.js",
+    "backend"
   ],
   "license": "MIT",
   "author": "Rorix",

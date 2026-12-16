@@ -2,7 +2,7 @@
 
 ESLint, TypeScript and formatting standards for Node.js projects, built on eslint-plugin-n and @tsconfig/node24. No Prettier.
 
-Extends [`@rorix/ts-js-standards`](../ts-js-standards/README.md): everything there applies here too.
+Extends [`@rorix/ts-js-standards`](https://www.npmjs.com/package/@rorix/ts-js-standards): everything there applies here too.
 
 ## Quick start
 
@@ -37,7 +37,7 @@ export default nodeStandards();
 
 ## Options and overrides
 
-Same options as [`@rorix/ts-js-standards`](../ts-js-standards/README.md#options). For example:
+Same options as [`@rorix/ts-js-standards`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options). For example:
 
 ```js
 export default nodeStandards(
@@ -50,8 +50,8 @@ export default nodeStandards(
 
 ### How do I lint a Node.js project with ESLint flat config and TypeScript?
 
-Use `nodeStandards()`. It combines typescript-eslint's type-checked presets with eslint-plugin-n.
+Use `nodeStandards()` from `@rorix/node-standards`, which combines typescript-eslint's type-checked presets with eslint-plugin-n.
 
 ## License
 
-[MIT](./LICENSE) © Rorix
+[MIT](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/LICENSE) © Rorix

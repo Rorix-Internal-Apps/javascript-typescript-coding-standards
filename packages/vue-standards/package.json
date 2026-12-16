@@ -11,7 +11,12 @@
     "vue",
     "vuejs",
     "eslint-plugin-vue",
-    "vue-tsc"
+    "vue-tsc",
+    "flat-config",
+    "typescript-eslint",
+    "vue.js",
+    "vue3",
+    "sfc"
   ],
   "license": "MIT",
   "author": "Rorix",

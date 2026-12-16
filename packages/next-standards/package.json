@@ -11,7 +11,11 @@
     "nextjs",
     "next",
     "eslint-config-next",
-    "react"
+    "react",
+    "flat-config",
+    "typescript-eslint",
+    "next.js",
+    "core-web-vitals"
   ],
   "license": "MIT",
   "author": "Rorix",
