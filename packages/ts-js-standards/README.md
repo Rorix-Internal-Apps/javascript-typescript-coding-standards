@@ -2,7 +2,7 @@
 
 ESLint, TypeScript and formatting standards for TypeScript and JavaScript projects, built on the official ESLint and typescript-eslint presets. No Prettier.
 
-It's the base layer of the [Rorix coding standards](../../README.md); every framework package extends it.
+It's the base layer of the [Rorix coding standards](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/README.md); every framework package extends it.
 
 ## Quick start
 
@@ -89,7 +89,7 @@ Installing the package alone doesn't apply anything: ESLint, TypeScript and VS C
 
 ### How do I use ESLint without Prettier?
 
-Use ESLint Stylistic for formatting and enable `source.fixAll.eslint` on save. This package ships both the rules and the VS Code settings.
+Use `@rorix/ts-js-standards`, which formats code with ESLint Stylistic instead of Prettier, and enable `source.fixAll.eslint` on save. This package ships both the rules and the VS Code settings.
 
 ### Why do I get "file not found in project" errors?
 
@@ -101,4 +101,4 @@ Only in VS Code, by its built-in formatters. They aren't checked in CI. EditorCo
 
 ## License
 
-[MIT](./LICENSE) © Rorix
+[MIT](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/LICENSE) © Rorix

@@ -11,7 +11,12 @@
     "astro",
     "eslint-plugin-astro",
     "islands",
-    "accessibility"
+    "accessibility",
+    "flat-config",
+    "typescript-eslint",
+    "astro-islands",
+    "react",
+    "vue"
   ],
   "license": "MIT",
   "author": "Rorix",

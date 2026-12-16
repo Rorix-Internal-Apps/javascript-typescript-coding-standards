@@ -87,7 +87,7 @@ export default nestStandards(
 
 ### How do I use ESLint without Prettier?
 
-Use ESLint Stylistic for code formatting, with fix-on-save in VS Code. These packages set this up for you.
+Use ESLint Stylistic for code formatting and fix-on-save in VS Code; every `@rorix/*-standards` package sets this up, so Prettier isn't needed.
 
 ### How do I set up ESLint flat config for Next.js?
 
@@ -95,7 +95,19 @@ Install `@rorix/next-standards` (or run `npx @rorix/standards init`) and export 
 
 ### How do I lint a NestJS project with typescript-eslint?
 
-Use `@rorix/nest-standards`. It matches the current `nest new` scaffold's type-checked typescript-eslint setup and adds Node rules.
+Use `@rorix/nest-standards`, which matches the current `nest new` scaffold's type-checked typescript-eslint setup and adds Node rules.
+
+### How is this different from Airbnb, Standard or @antfu/eslint-config?
+
+These packages start from each framework's official ESLint preset and typescript-eslint's type-checked rules instead of a personal or company style guide. Each framework is a separate, small package (`@rorix/next-standards`, `@rorix/vue-standards`, …) that only adds what its framework needs, and the `@rorix/standards` CLI installs, checks and baselines them.
+
+### Can I use these as a Prettier alternative?
+
+Yes. ESLint Stylistic formats JavaScript, TypeScript, JSX, Vue and Astro code, and `eslint --fix` (or fix-on-save in VS Code) applies it, so one tool both lints and formats.
+
+### How do I add ESLint to an existing project without fixing every error first?
+
+Run `npx @rorix/standards init`, then `npx @rorix/standards baseline`. It applies the safe auto-fixes and records the remaining ESLint errors, so only new code has to follow the lint rules. Type errors still need fixing.
 
 ## Security
 

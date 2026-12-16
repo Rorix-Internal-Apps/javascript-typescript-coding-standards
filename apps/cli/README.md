@@ -152,6 +152,28 @@ Preset: @rorix/react-standards@0.1.0
 - ESLint and TypeScript always run from your project's `node_modules`, so your pinned versions are used.
 - The CLI is a single bundled file with no runtime dependencies. Bundled licenses are listed in `THIRD_PARTY_NOTICES.txt`.
 
+## FAQ
+
+### How do I add ESLint and TypeScript checks to a project in one command?
+
+Run `npx @rorix/standards init` in the project folder. It detects the framework and package manager, installs the matching `@rorix/*-standards` package with ESLint and its plugins, and writes `eslint.config.mjs`, the `tsconfig.json` `extends`, `.editorconfig`, VS Code settings and the `lint`, `lint:fix` and `typecheck` scripts.
+
+### Which frameworks does the CLI support?
+
+Plain TypeScript or JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular and Astro (with React or Vue islands), with pnpm, npm, Yarn or Bun, in single projects and monorepos.
+
+### How do I adopt coding standards in an existing project with many errors?
+
+Run `npx @rorix/standards baseline`. It applies the safe auto-fixes and records the ESLint errors that remain in `eslint-suppressions.json` (commit it), so `standards check` only fails on new ones. Type errors are not baselined.
+
+### How do I run the checks in CI?
+
+Run `npx @rorix/standards check`. It runs ESLint (formatting included) and the framework's type-checker and exits with code 1 on errors; add `--format json` for machine-readable output.
+
+### Does the CLI overwrite my existing config?
+
+No. `init` keeps existing files unless you pass `--force`, which shows a diff and asks first, and it only adds an `extends` line to an existing `tsconfig.json`.
+
 ## License
 
-[MIT](./LICENSE) © Rorix
+[MIT](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/LICENSE) © Rorix

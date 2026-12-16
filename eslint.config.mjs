@@ -8,6 +8,6 @@ export default tsJsStandards(
   {
     name: 'repo/scripts',
     files: ['**/scripts/**/*.mjs'],
-    languageOptions: { globals: { URL: 'readonly', console: 'readonly' } },
+    languageOptions: { globals: { URL: 'readonly', console: 'readonly', process: 'readonly' } },
   },
 );

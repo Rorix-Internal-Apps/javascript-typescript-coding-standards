@@ -2,7 +2,7 @@
 
 ESLint, TypeScript and formatting standards for NestJS projects, matching the official `nest new` setup. No Prettier.
 
-Extends [`@rorix/node-standards`](../node-standards/README.md) and [`@rorix/ts-js-standards`](../ts-js-standards/README.md).
+Extends [`@rorix/node-standards`](https://www.npmjs.com/package/@rorix/node-standards) and [`@rorix/ts-js-standards`](https://www.npmjs.com/package/@rorix/ts-js-standards).
 
 ## Quick start
 
@@ -36,7 +36,7 @@ Never `import type` a class you inject: Nest reads constructor parameter types a
 
 ## Options and overrides
 
-Same options as [`@rorix/ts-js-standards`](../ts-js-standards/README.md#options):
+Same options as [`@rorix/ts-js-standards`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options):
 
 ```js
 export default nestStandards(
@@ -49,8 +49,8 @@ export default nestStandards(
 
 ### How do I lint a NestJS project with typescript-eslint?
 
-Use `nestStandards()`. `nest new` now scaffolds oxlint; this package gives you typescript-eslint's type-checked rules with the same choices, plus formatting, Markdown and YAML.
+Use `nestStandards()` from `@rorix/nest-standards`. The current `nest new` scaffold uses oxlint; this package gives you typescript-eslint's type-checked rules with the same choices, plus formatting, Markdown and YAML.
 
 ## License
 
-[MIT](./LICENSE) © Rorix
+[MIT](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/LICENSE) © Rorix

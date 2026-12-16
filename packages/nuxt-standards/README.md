@@ -2,7 +2,7 @@
 
 ESLint, TypeScript and formatting standards for Nuxt, built on the official @nuxt/eslint module. No Prettier.
 
-Extends [`@rorix/vue-standards`](../vue-standards/README.md) and [`@rorix/ts-js-standards`](../ts-js-standards/README.md).
+Extends [`@rorix/vue-standards`](https://www.npmjs.com/package/@rorix/vue-standards) and [`@rorix/ts-js-standards`](https://www.npmjs.com/package/@rorix/ts-js-standards).
 
 ## Quick start
 
@@ -49,7 +49,7 @@ export default withNuxt(...nuxtStandards({ rules: { 'vue/no-v-html': 'warn' } })
 
 ## Options and overrides
 
-Same options as [`@rorix/ts-js-standards`](../ts-js-standards/README.md#options):
+Same options as [`@rorix/ts-js-standards`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options):
 
 ```js
 export default withNuxtStandards(
@@ -62,8 +62,8 @@ export default withNuxtStandards(
 
 ### How do I use @nuxt/eslint without Prettier, with shared rules?
 
-Use `withNuxtStandards()`: Nuxt's config plus typescript-eslint's type-checked presets, the Vue layer and ESLint Stylistic formatting.
+Use `withNuxtStandards()` from `@rorix/nuxt-standards`. It combines Nuxt's config with typescript-eslint's type-checked presets, the Vue layer and ESLint Stylistic formatting.
 
 ## License
 
-[MIT](./LICENSE) © Rorix
+[MIT](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/LICENSE) © Rorix

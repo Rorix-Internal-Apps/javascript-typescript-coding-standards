@@ -2,7 +2,7 @@
 
 ESLint, TypeScript and formatting standards for Astro, built on eslint-plugin-astro and astro/tsconfigs, with React and Vue islands. No Prettier.
 
-Extends [`@rorix/ts-js-standards`](../ts-js-standards/README.md): everything there applies to `.astro` frontmatter too.
+Extends [`@rorix/ts-js-standards`](https://www.npmjs.com/package/@rorix/ts-js-standards): everything there applies to `.astro` frontmatter too.
 
 ## Quick start
 
@@ -42,7 +42,7 @@ The `AGENTS.md` that create-astro writes has a code fence without a language; `m
 
 ## Options and overrides
 
-Same options as [`@rorix/ts-js-standards`](../ts-js-standards/README.md#options), plus `islands` and `a11y`:
+Same options as [`@rorix/ts-js-standards`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options), plus `islands` and `a11y`:
 
 ```js
 export default astroStandards(
@@ -57,8 +57,8 @@ export default astroStandards(
 
 ### How do I lint Astro components and React/Vue islands with one ESLint config?
 
-Use `astroStandards({ islands: ['react', 'vue'] })`: eslint-plugin-astro for `.astro`, the React rules for `.jsx`/`.tsx`, the Vue rules for `.vue`, typescript-eslint everywhere.
+Use `astroStandards({ islands: ['react', 'vue'] })` from `@rorix/astro-standards`. It applies eslint-plugin-astro for `.astro`, the React rules for `.jsx`/`.tsx`, the Vue rules for `.vue` and typescript-eslint everywhere.
 
 ## License
 
-[MIT](./LICENSE) © Rorix
+[MIT](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/LICENSE) © Rorix

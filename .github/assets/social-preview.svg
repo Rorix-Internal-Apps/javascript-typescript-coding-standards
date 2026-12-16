@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <!-- Social preview card (1280×640) for the GitHub repository settings. -->
+  <rect width="1280" height="640" fill="#0f172a"/>
+  <text x="80" y="200" fill="#f8fafc" font-family="Helvetica, Arial, sans-serif" font-size="64" font-weight="700">JavaScript &amp; TypeScript</text>
+  <text x="80" y="280" fill="#f8fafc" font-family="Helvetica, Arial, sans-serif" font-size="64" font-weight="700">Coding Standards</text>
+  <text x="80" y="350" fill="#94a3b8" font-family="Helvetica, Arial, sans-serif" font-size="30">ESLint, TypeScript and formatting. Official defaults, one-command setup. No Prettier.</text>
+  <text x="80" y="460" fill="#38bdf8" font-family="Helvetica, Arial, sans-serif" font-size="32" font-weight="600">TypeScript · Node.js · NestJS · React · Next.js</text>
+  <text x="80" y="510" fill="#38bdf8" font-family="Helvetica, Arial, sans-serif" font-size="32" font-weight="600">Vue · Nuxt · Angular · Astro</text>
+  <text x="80" y="580" fill="#64748b" font-family="Menlo, monospace" font-size="26">npx @rorix/standards init</text>
+</svg>

@@ -46,6 +46,32 @@ jobs:
           fail-on-severity: low
           allow-licenses: MIT, Apache-2.0, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, CC0-1.0
 
+  changeset:
+    name: Changeset present
+    # A pull request that changes a published package needs a changeset, so nobody has to remember the
+    # version bump. Skipped on the Version Packages PR, which consumes the changesets.
+    if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from packageManager)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Changed packages have a changeset
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          if ! pnpm changeset status --since="origin/$BASE"; then
+            echo "::error::This PR changes a published package without a changeset. Run 'pnpm changeset' (or 'pnpm changeset --empty' when users aren't affected) and commit the file."
+            exit 1
+          fi
+
   dco:
     name: DCO sign-off
     if: github.event_name == 'pull_request'

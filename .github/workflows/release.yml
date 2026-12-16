@@ -1,0 +1,83 @@
+name: Release
+
+# Changesets flow (see RELEASING.md):
+# 1. Pushes to main with changesets → the `version` job opens or updates the "Version Packages" PR.
+# 2. Merging that PR → package versions on main aren't on npm yet → the `stage` job waits for a reviewer
+#    in the protected `npm-release` environment, then stages every new version on npm with provenance.
+# 3. A maintainer approves each staged package with 2FA on npmjs.com; only then is it public.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Version Packages PR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      unpublished: ${{ steps.unpublished.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from packageManager)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Open or update the Version Packages PR
+        id: changesets
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
+        with:
+          version: pnpm version-packages
+          title: Version Packages
+          # Signed off, so the DCO check passes on the Version Packages PR.
+          commit: "chore: version packages\n\nSigned-off-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # Only once every changeset is versioned: until then main still holds the old versions (0.0.0 at first).
+      - name: Versions on main that aren't on npm yet
+        id: unpublished
+        if: steps.changesets.outputs.hasChangesets == 'false'
+        run: echo "list=$(node scripts/stage-publish.mjs --list)" >> "$GITHUB_OUTPUT"
+
+  stage:
+    name: Stage on npm
+    needs: version
+    if: needs.version.outputs.unpublished != '[]' && needs.version.outputs.unpublished != ''
+    runs-on: ubuntu-latest
+    # Protected: required reviewers, deployable from main only (RELEASING.md).
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write # npm Trusted Publishing (OIDC) and provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # No dependency cache: the release job shares nothing with pull request jobs.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: npm with staged publishing (11.15.0 or later)
+        run: npm install --global npm@11.21.3
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm -r build
+      - run: pnpm lint
+      - run: pnpm -r --if-present typecheck
+      - run: pnpm test
+      - name: Stage ${{ needs.version.outputs.unpublished }}
+        run: node scripts/stage-publish.mjs
+        env:
+          # Empty except for the very first release (RELEASING.md, option A): npm uses Trusted Publishing (OIDC)
+          # first and only falls back to this short-lived token for packages that don't exist yet.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_FIRST_RELEASE_TOKEN }}

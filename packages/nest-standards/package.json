@@ -11,7 +11,11 @@
     "nestjs",
     "nest",
     "typescript-eslint",
-    "decorators"
+    "decorators",
+    "flat-config",
+    "nest.js",
+    "eslint-plugin-n",
+    "backend"
   ],
   "license": "MIT",
   "author": "Rorix",

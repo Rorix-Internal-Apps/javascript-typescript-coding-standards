@@ -12,7 +12,11 @@
     "eslint-plugin-react",
     "react-hooks",
     "jsx-a11y",
-    "accessibility"
+    "accessibility",
+    "flat-config",
+    "typescript-eslint",
+    "reactjs",
+    "react-compiler"
   ],
   "license": "MIT",
   "author": "Rorix",

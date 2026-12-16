@@ -11,7 +11,12 @@
     "nuxt",
     "nuxtjs",
     "vue",
-    "nuxt-eslint"
+    "nuxt-eslint",
+    "flat-config",
+    "typescript-eslint",
+    "nuxt.js",
+    "nuxt4",
+    "@nuxt/eslint"
   ],
   "license": "MIT",
   "author": "Rorix",
