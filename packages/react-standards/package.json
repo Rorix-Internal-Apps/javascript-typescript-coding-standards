@@ -1,6 +1,6 @@
 {
   "name": "@rorix/react-standards",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "ESLint, TypeScript and formatting standards for React projects, built on eslint-plugin-react, react-hooks (React Compiler rules) and jsx-a11y. No Prettier.",
   "keywords": [
     "eslint",

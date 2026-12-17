@@ -1,6 +1,6 @@
 {
   "name": "@rorix/ts-js-standards",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "ESLint, TypeScript and formatting standards for TypeScript and JavaScript projects, built on the official ESLint and typescript-eslint presets. No Prettier.",
   "keywords": [
     "eslint",

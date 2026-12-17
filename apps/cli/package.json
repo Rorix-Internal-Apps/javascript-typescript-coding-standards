@@ -1,6 +1,6 @@
 {
   "name": "@rorix/standards",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "CLI that installs, applies and checks the @rorix coding standards in any JavaScript/TypeScript project.",
   "keywords": [
     "eslint",

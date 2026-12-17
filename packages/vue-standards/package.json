@@ -1,6 +1,6 @@
 {
   "name": "@rorix/vue-standards",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "ESLint, TypeScript and formatting standards for Vue projects, built on eslint-plugin-vue and @vue/tsconfig. ESLint formats whole .vue files. No Prettier.",
   "keywords": [
     "eslint",

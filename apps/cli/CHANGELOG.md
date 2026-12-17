@@ -1,0 +1,21 @@
+# @rorix/standards
+
+## 0.1.0
+
+### Minor Changes
+
+- [`9d6cbcc`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/commit/9d6cbcc5c07303a5a0b8c92bd0cbabe2df9f54cd) Thanks [@ParthRorix](https://github.com/ParthRorix)! - Add `@rorix/angular-standards` (angular-eslint for TypeScript, external and inline templates; Angular strict mode tsconfig). CLI: Angular setup with `ngc` type-checking, and the `typecheck` script now runs the same command as `standards check` (e.g. `tsc -b` for Vite, `vue-tsc --build` for create-vue).
+
+- [`2a17996`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/commit/2a17996721d1221277856d9348079b585aa75a8d) Thanks [@ParthRorix](https://github.com/ParthRorix)! - Add `@rorix/astro-standards` (eslint-plugin-astro, React and Vue islands, astro/tsconfigs strict and strictest). ts-js: new `withoutTypes` and `typescriptParser` exports. CLI: Astro setup with island detection and `astro check`; every framework now has its own package.
+
+- [`a523d67`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/commit/a523d6704fcddc9be65238a267cb8776f6bff05e) Thanks [@ParthRorix](https://github.com/ParthRorix)! - CLI completion: `explain`, `baseline` (create, `--rule`, `--prune`, `--status`; count shown in `check`), `fix --dry-run/--rule/--type [paths]` with hints for what is left, `check --format json`, monorepo support (per workspace package), and `doctor` checks for the type-check tool and a committed baseline. `init` ends with an "Action needed" block that repeats every warning from the run.
+
+- [`465eeaf`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/commit/465eeaf74e5562342f8eaf57716b416d681fc301) Thanks [@ParthRorix](https://github.com/ParthRorix)! - `standards help` and `<command> --help` now show examples and a link to the docs; `standards --version` (`-V`) prints the version.
+
+- [`03e6d56`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/commit/03e6d564f2d7ff97038607667c5a353b2798fe7d) Thanks [@dan74796](https://github.com/dan74796)! - First release of the `standards` CLI: `init`, `check` (with `--report-overrides` and `--strict-protected`), `fix` and `doctor`, for TypeScript/JavaScript projects.
+
+- [`465eeaf`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/commit/465eeaf74e5562342f8eaf57716b416d681fc301) Thanks [@ParthRorix](https://github.com/ParthRorix)! - Add `@rorix/node-standards` and `@rorix/nest-standards`. The CLI now sets up Node and NestJS projects and installs the peer tools of every layer. ts-js: type-aware rules are turned off for plain JS files after all layers.
+
+- [`09d2199`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/commit/09d2199904c7eaed39e3cc4c5063347485bf131a) Thanks [@ParthRorix](https://github.com/ParthRorix)! - Add `@rorix/react-standards` and `@rorix/next-standards`. The CLI now sets up React (including Vite's solution-style tsconfig) and Next.js projects, adds `init --fix`, and installs a supported TypeScript when the project's is newer than typescript-eslint supports.
+
+- [`8e42dff`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/commit/8e42dffb393fd5dab74475a07256e4f13ce1ba89) Thanks [@ParthRorix](https://github.com/ParthRorix)! - Add `@rorix/vue-standards` and `@rorix/nuxt-standards` (with `withNuxtStandards`, which falls back to `createConfigForNuxt` when `.nuxt` isn't prepared). ts-js: new `withoutPlugins` helper. CLI: Vue and Nuxt setup, vue-tsc and nuxi typecheck, `--force` replaces an ESLint config in place, and an existing tsconfig is never replaced.
