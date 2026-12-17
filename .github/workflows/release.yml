@@ -37,12 +37,13 @@ jobs:
       - name: Open the Version Packages PR, or publish
         uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
-          version: pnpm version-packages
-          publish: pnpm release
-          title: Version Packages
+          version-script: pnpm version-packages
+          publish-script: pnpm release
+          pr-title: Version Packages
           # Signed off, so the DCO check passes on the Version Packages PR.
-          commit: "chore: version packages\n\nSigned-off-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
+          commit-message: "chore: version packages\n\nSigned-off-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
         env:
+          # For @changesets/changelog-github, which links PRs and authors in the changelogs.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PNPM_CONFIG_PROVENANCE: 'true'
           # Empty except for the very first release (RELEASING.md section 3): pnpm tries Trusted Publishing (OIDC)
