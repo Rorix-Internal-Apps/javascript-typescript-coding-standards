@@ -43,7 +43,7 @@ export default withNuxt(...nuxtStandards({ rules: { 'vue/no-v-html': 'warn' } })
 | Formatting | Ours only. Keep `eslint: { config: { stylistic: false } }` (the default) in `nuxt.config`; `withNuxtStandards` stops with a clear message otherwise |
 | Precedence | Nuxt's general rules → our base and Vue layer → Nuxt's path-specific choices → `options.rules` → extra blocks |
 | tsconfig | Nuxt's own (generated in `.nuxt/`); `init` leaves it alone |
-| Type check | `standards check` runs `nuxi typecheck` |
+| Type check | `npx @rorix/standards check` runs `nuxi typecheck` |
 
 ### CI without a prepared `.nuxt` folder
 

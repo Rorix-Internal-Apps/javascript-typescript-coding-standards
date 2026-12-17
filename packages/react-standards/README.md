@@ -15,7 +15,7 @@ npx @rorix/standards init --fix
 npx @rorix/standards check
 ```
 
-`--fix` applies the formatting to your code once (quotes, semicolons, JSX layout). Leave it out to review first, then run `standards fix`.
+`--fix` applies the formatting to your code once (quotes, semicolons, JSX layout). Leave it out to review first, then run `npx @rorix/standards fix`.
 
 ```js
 // eslint.config.mjs
@@ -41,7 +41,7 @@ eslint-plugin-react and jsx-a11y don't declare ESLint 10 yet, though they work w
 
 ### Vite projects
 
-Vite's `tsconfig.json` only references `tsconfig.app.json` and `tsconfig.node.json`; `init` adds `extends` to `tsconfig.app.json`, and `standards check` type-checks with `tsc -b`. Vite now scaffolds TypeScript 7, which typescript-eslint doesn't support yet, so `init` installs TypeScript 6.0 (same language, with the API linters need) and says so.
+Vite's `tsconfig.json` only references `tsconfig.app.json` and `tsconfig.node.json`; `init` adds `extends` to `tsconfig.app.json`, and `npx @rorix/standards check` type-checks with `tsc -b`. Vite now scaffolds TypeScript 7, which typescript-eslint doesn't support yet, so `init` installs TypeScript 6.0 (same language, with the API linters need) and says so.
 
 ## Options and overrides
 

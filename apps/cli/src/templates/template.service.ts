@@ -137,7 +137,7 @@ export class TemplateService {
     });
   }
 
-  /** Adds lint/lint:fix/typecheck scripts that don't exist yet. `typecheck`: the command(s) `standards check` runs. */
+  /** Adds lint/lint:fix/typecheck scripts that don't exist yet. `typecheck`: the command(s) `npx @rorix/standards check` runs. */
   scripts(project: Project, typecheck = 'tsc --noEmit'): string {
     const path = join(project.cwd, 'package.json');
     let text = this.fs.readText(path) ?? '{}';

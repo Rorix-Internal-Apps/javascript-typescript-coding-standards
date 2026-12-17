@@ -7,7 +7,7 @@ describe('standards CLI in an npm workspaces monorepo', () => {
   const { ctx, run } = tempProject('standards-mono-', {
     'package.json': { name: 'mono', private: true, workspaces: ['packages/*'] },
     'packages/api/package.json': { name: 'api', private: true, type: 'module', devDependencies: { '@types/node': '^24.0.0' } },
-    // Each package names its technology in its ESLint config (as after running `standards init` in it).
+    // Each package names its technology in its ESLint config (as after running `npx @rorix/standards init` in it).
     'packages/api/eslint.config.mjs': "import { nodeStandards } from '@rorix/standards/node';\n\nexport default nodeStandards();\n",
     'packages/web/eslint.config.mjs': "import { reactStandards } from '@rorix/standards/react';\n\nexport default reactStandards();\n",
     'packages/api/src/main.ts': 'export const port = Number(process.env.PORT ?? 3000);\n',

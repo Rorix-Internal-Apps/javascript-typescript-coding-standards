@@ -29,7 +29,7 @@ export class BaselineCommand extends CommandRunner {
       ? [this.baseline.statusStep(project) ?? { name: 'Baseline', ok: true, summary: 'no eslint-suppressions.json' }]
       : o.prune ? await this.baseline.prune(project) : await this.baseline.create(project, o.rule);
     this.log.summary(results);
-    if (!o.status && !o.prune) this.log.info('\nCommit eslint-suppressions.json. `standards baseline --prune` removes entries once they are fixed.');
+    if (!o.status && !o.prune) this.log.info('\nCommit eslint-suppressions.json. `npx @rorix/standards baseline --prune` removes entries once they are fixed.');
     process.exitCode = exitCode(results);
   }
 

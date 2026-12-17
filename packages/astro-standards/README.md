@@ -35,7 +35,7 @@ export default astroStandards({ islands: ['react', 'vue'] });
 | Formatting | ESLint Stylistic in frontmatter and scripts; the Astro VS Code extension formats the template (Stylistic's JSX rules are off in `.astro`) |
 | In `.astro` | `no-undef` and the five `no-unsafe-*` rules off: typescript-eslint can't fully type `Astro` and component props there, and `astro check` covers names |
 | tsconfig | `@rorix/standards/astro/tsconfig` = ts-js preset + `astro/tsconfigs/strict`; `@rorix/standards/astro/tsconfig/strictest` uses `astro/tsconfigs/strictest` |
-| Type check | `standards check` runs `astro check` (`init` installs `@astrojs/check`) |
+| Type check | `npx @rorix/standards check` runs `astro check` (`init` installs `@astrojs/check`) |
 | VS Code | `astro` added to `eslint.validate`; `astro-build.astro-vscode` recommended and formats `.astro` on save |
 
 Accessibility rules come from `eslint-plugin-jsx-a11y-x`, the fork eslint-plugin-astro supports that declares ESLint 10 (the original `eslint-plugin-jsx-a11y` is used instead when it's installed at the project root). eslint-plugin-astro loads it from your project root, so `init` installs it there.
