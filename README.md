@@ -35,8 +35,8 @@ It installs `@rorix/standards` plus **only the ESLint plugins and tools that tec
 Then:
 
 ```sh
-npx standards check   # ESLint (formatting included) + the type-checker
-npx standards fix     # apply the safe auto-fixes
+npx @rorix/standards check   # ESLint (formatting included) + the type-checker
+npx @rorix/standards fix     # apply the safe auto-fixes
 ```
 
 ## What you get
@@ -74,13 +74,13 @@ The rules for each technology are listed in its reference: [ts-js](./packages/ts
 
 | Command | What it does | Example |
 |---|---|---|
-| `standards init` | Asks for the technology, installs `@rorix/standards` and that technology's tools, writes `eslint.config.mjs`, `tsconfig.json`, `.editorconfig`, `.vscode/`, install hardening and the `lint` / `lint:fix` / `typecheck` scripts. Never overwrites a file without `--force`. `--fix` also applies the formatting to your code. | `npx @rorix/standards init` |
-| `standards check` | Runs ESLint (formatting included, baseline applied) and the type-checker. Exits 1 on errors. `--report-overrides`, `--strict-protected`, `--format json`. | `standards check --report-overrides` |
-| `standards fix` | Applies every safe auto-fix (formatting included), then lists what still needs a developer, with a hint per rule. `--dry-run` shows a diff. | `standards fix --dry-run` |
-| `standards baseline` | Adopts the standards in an existing project: fixes what it can and records the remaining errors in `eslint-suppressions.json`, so only new code must comply. | `standards baseline` |
-| `standards explain <rule>` | Shows a rule's final setting, the default and the config blocks that set it. | `standards explain no-console` |
-| `standards doctor` | Checks the setup: Node version, package and tool versions, wrapper files, VS Code settings, install hardening, a leftover Prettier config. | `standards doctor` |
-| `standards help [command]` | Shows all commands, or one command's options and examples. | `standards help init` |
+| `npx @rorix/standards init` | Asks for the technology, installs `@rorix/standards` and that technology's tools, writes `eslint.config.mjs`, `tsconfig.json`, `.editorconfig`, `.vscode/`, install hardening and the `lint` / `lint:fix` / `typecheck` scripts. Never overwrites a file without `--force`. `--fix` also applies the formatting to your code. | `npx @rorix/standards init` |
+| `npx @rorix/standards check` | Runs ESLint (formatting included, baseline applied) and the type-checker. Exits 1 on errors. `--report-overrides`, `--strict-protected`, `--format json`. | `npx @rorix/standards check --report-overrides` |
+| `npx @rorix/standards fix` | Applies every safe auto-fix (formatting included), then lists what still needs a developer, with a hint per rule. `--dry-run` shows a diff. | `npx @rorix/standards fix --dry-run` |
+| `npx @rorix/standards baseline` | Adopts the standards in an existing project: fixes what it can and records the remaining errors in `eslint-suppressions.json`, so only new code must comply. | `npx @rorix/standards baseline` |
+| `npx @rorix/standards explain <rule>` | Shows a rule's final setting, the default and the config blocks that set it. | `npx @rorix/standards explain no-console` |
+| `npx @rorix/standards doctor` | Checks the setup: Node version, package and tool versions, wrapper files, VS Code settings, install hardening, a leftover Prettier config. | `npx @rorix/standards doctor` |
+| `npx @rorix/standards help [command]` | Shows all commands, or one command's options and examples. | `npx @rorix/standards help init` |
 
 Every option is in the [`@rorix/standards` README](./apps/cli/README.md). In a monorepo, run the commands at the root: `init` asks once per workspace package, and the other commands run per package.
 
@@ -118,7 +118,7 @@ The rules start from each framework's official ESLint preset and typescript-esli
 
 ### How do I add ESLint to an existing project without fixing every error first?
 
-Run `npx @rorix/standards init`, then `npx standards baseline`. It applies the safe auto-fixes and records the remaining ESLint errors, so only new code has to follow the lint rules. Type errors still need fixing.
+Run `npx @rorix/standards init`, then `npx @rorix/standards baseline`. It applies the safe auto-fixes and records the remaining ESLint errors, so only new code has to follow the lint rules. Type errors still need fixing.
 
 ## Repository layout
 

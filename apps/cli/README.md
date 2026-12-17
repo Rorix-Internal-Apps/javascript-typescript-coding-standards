@@ -6,7 +6,7 @@ ESLint, TypeScript and formatting standards for TypeScript/JavaScript, Node.js, 
 
 ```sh
 npx @rorix/standards init    # asks which technology the project uses
-npx standards check
+npx @rorix/standards check
 ```
 
 `init` asks for the technology (TypeScript / JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular or Astro), installs `@rorix/standards` plus that technology's ESLint plugins and tools, and writes an `eslint.config.mjs` that uses its config:
@@ -33,24 +33,24 @@ export default reactStandards();
 
 Each config's rules and options: [ts-js](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md), [node](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/node-standards/README.md), [nest](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/nest-standards/README.md), [react](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/react-standards/README.md), [next](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/next-standards/README.md), [vue](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/vue-standards/README.md), [nuxt](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/nuxt-standards/README.md), [angular](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/angular-standards/README.md), [astro](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/astro-standards/README.md).
 
-Every ESLint plugin is an **optional** dependency of this package, so installing it downloads none of them; `init` installs the ones for your technology. Using a config without its plugins fails with "Cannot find package", and `standards doctor` lists what's missing.
+Every ESLint plugin is an **optional** dependency of this package, so installing it downloads none of them; `init` installs the ones for your technology. Using a config without its plugins fails with "Cannot find package", and `npx @rorix/standards doctor` lists what's missing.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| [`standards init`](#standards-init) | Asks for the technology, then sets the project up: install hardening, `@rorix/standards` and that technology's tools, wrapper files, VS Code settings, scripts |
-| [`standards check`](#standards-check) | Runs ESLint (formatting included) and the type-checker; exits 1 on errors |
-| [`standards fix`](#standards-fix) | Applies every safe auto-fix, then lists what still needs a developer |
-| [`standards baseline`](#standards-baseline) | Adopts the standards in an existing project: fixes what it can, records the remaining errors so only new code must comply |
-| [`standards explain <rule>`](#standards-explain) | Shows a rule's final setting, the package default and the config blocks that set it |
-| [`standards doctor`](#standards-doctor) | Verifies the setup and points at anything missing or out of range |
-| `standards help [command]` | Shows every command, or one command's options and examples (same as `--help`) |
+| [`npx @rorix/standards init`](#init) | Asks for the technology, then sets the project up: install hardening, `@rorix/standards` and that technology's tools, wrapper files, VS Code settings, scripts |
+| [`npx @rorix/standards check`](#check) | Runs ESLint (formatting included) and the type-checker; exits 1 on errors |
+| [`npx @rorix/standards fix`](#fix) | Applies every safe auto-fix, then lists what still needs a developer |
+| [`npx @rorix/standards baseline`](#baseline) | Adopts the standards in an existing project: fixes what it can, records the remaining errors so only new code must comply |
+| [`npx @rorix/standards explain <rule>`](#explain) | Shows a rule's final setting, the package default and the config blocks that set it |
+| [`npx @rorix/standards doctor`](#doctor) | Verifies the setup and points at anything missing or out of range |
+| `npx @rorix/standards help [command]` | Shows every command, or one command's options and examples (same as `--help`) |
 | `standards --version` | Prints the CLI version (`-V`) |
 
-### `standards init`
+### `init`
 
-Asks which technology the project uses: a numbered list (TypeScript / JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular, Astro); for Astro it also asks whether you use React or Vue components (islands). Nothing is guessed from `package.json`. `--framework` (and `--island`) answer instead, and are required without a terminal (CI). Running `init` again keeps the technology your `eslint.config.*` already uses. The package manager is detected (`packageManager` field, then lockfile).
+Asks which technology the project uses: a numbered list (TypeScript / JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular, Astro); for Astro it also asks whether you use React or Vue components (islands). Nothing is guessed from `package.json`. `--framework` (and `--island`) answer instead, and are required without a terminal (CI). If `package.json` lacks the chosen technology's main package (`next` for Next.js, `@nestjs/core` for NestJS, `react`, `vue`, `nuxt`, `@angular/core`, `astro`), `init` asks you to confirm and shows the list again on "no"; with `--framework` or `--yes` it warns under **Action needed** instead. Running `init` again keeps the technology your `eslint.config.*` already uses. The package manager is detected (`packageManager` field, then lockfile).
 
 Then, in this order: writes install hardening, installs `@rorix/standards` and the tools its technology needs that are missing or out of range, writes `eslint.config.mjs`, adds `extends` to `tsconfig.json` (or creates it), writes `.editorconfig`, merges `.vscode/settings.json` and `extensions.json`, and adds `lint`, `lint:fix` and `typecheck` scripts that don't exist yet.
 
@@ -64,7 +64,7 @@ It ends with an **Action needed** block that repeats everything you should act o
 | `-y, --yes` | Answer yes to every yes/no question (CI) |
 | `--force` | Replace existing wrapper files; shows a diff and asks first (unless `--yes`) |
 | `--no-install` | Only write files; install nothing |
-| `--fix` | After setup, apply safe auto-fixes (formatting included) to your code, like `standards fix` |
+| `--fix` | After setup, apply safe auto-fixes (formatting included) to your code, like `npx @rorix/standards fix` |
 | `--package <spec>` | Install `@rorix/standards` from this spec instead of npm, e.g. a local tarball |
 
 ```sh
@@ -74,11 +74,11 @@ npx @rorix/standards init --framework astro --island react
 npx @rorix/standards init --force --fix   # create-next-app: replace its ESLint config, apply the formatting
 ```
 
-An existing `tsconfig.json` is never replaced: `init` only adds `extends` when there is none (for create-vue and Vite, in `tsconfig.app.json`; for Angular, in the root `tsconfig.json` that the app and spec configs extend; Nuxt generates its own). The `typecheck` script it adds runs the same command as `standards check`. `--force` replaces an existing ESLint config in place, keeping its file name (create-vue's `eslint.config.ts`).
+An existing `tsconfig.json` is never replaced: `init` only adds `extends` when there is none (for create-vue and Vite, in `tsconfig.app.json`; for Angular, in the root `tsconfig.json` that the app and spec configs extend; Nuxt generates its own). The `typecheck` script it adds runs the same command as `npx @rorix/standards check`. `--force` replaces an existing ESLint config in place, keeping its file name (create-vue's `eslint.config.ts`).
 
 If the project's TypeScript is newer than typescript-eslint supports (TypeScript 7, as Vite now scaffolds), `init` installs the newest supported version (6.0) and says so.
 
-### `standards check`
+### `check`
 
 Runs the project's own ESLint over the whole project (code, Markdown, YAML, formatting) and its type-checker: `tsc --noEmit` (`tsc -b` for solution-style tsconfigs), `vue-tsc` for Vue, `nuxi typecheck` for Nuxt, `ngc -p <tsconfig> --noEmit` per config for Angular (templates included), `astro check` for Astro. Prints ESLint's report for any problems, then one line per step.
 
@@ -88,14 +88,14 @@ Runs the project's own ESLint over the whole project (code, Markdown, YAML, form
 | `--strict-protected` | Exits 1 when a protected rule (`no-eval`, `no-new-func`, `no-implied-eval`, `react-hooks/rules-of-hooks`...) is turned off |
 | `--format <text\|json>` | `json` prints one JSON document (steps and every problem with file, line, rule) for CI and tools |
 
-ESLint runs with the project's bulk suppressions applied, so a [baseline](#standards-baseline) counts; `check` shows how many problems it still holds.
+ESLint runs with the project's bulk suppressions applied, so a [baseline](#baseline) counts; `check` shows how many problems it still holds.
 
 ```sh
-standards check --report-overrides
-standards check --format json > lint-report.json
+npx @rorix/standards check --report-overrides
+npx @rorix/standards check --format json > lint-report.json
 ```
 
-### `standards fix`
+### `fix`
 
 Runs ESLint with safe auto-fixes (formatting included) and writes the files. ESLint *suggestions* (changes that may alter behaviour) are never applied; they stay as editor quick fixes. Ends with the files changed and the problems left, grouped by rule, each with a one-line hint and link from the rule's docs.
 
@@ -107,14 +107,14 @@ Runs ESLint with safe auto-fixes (formatting included) and writes the files. ESL
 | `--type <type>` | Only this fix type, repeatable: `problem`, `suggestion`, `layout` (formatting only), `directive` |
 
 ```sh
-standards fix --dry-run
-standards fix --type layout
-standards fix --rule @stylistic/quotes src/
+npx @rorix/standards fix --dry-run
+npx @rorix/standards fix --type layout
+npx @rorix/standards fix --rule @stylistic/quotes src/
 ```
 
-### `standards baseline`
+### `baseline`
 
-Adopts the standards in an existing project with ESLint's bulk suppressions: runs `eslint . --fix`, then records the remaining **errors** in `eslint-suppressions.json`. `standards check` then passes, while any new violation still fails. Warnings are not suppressed (ESLint only suppresses errors); the command says when some remain. Commit `eslint-suppressions.json`; `standards doctor` warns when it isn't tracked by git.
+Adopts the standards in an existing project with ESLint's bulk suppressions: runs `eslint . --fix`, then records the remaining **errors** in `eslint-suppressions.json`. `npx @rorix/standards check` then passes, while any new violation still fails. Warnings are not suppressed (ESLint only suppresses errors); the command says when some remain. Commit `eslint-suppressions.json`; `npx @rorix/standards doctor` warns when it isn't tracked by git.
 
 | Option | What it does |
 |---|---|
@@ -123,24 +123,24 @@ Adopts the standards in an existing project with ESLint's bulk suppressions: run
 | `--status` | Show the remaining baseline per rule |
 
 ```sh
-standards baseline
-standards baseline --status
-standards baseline --prune
+npx @rorix/standards baseline
+npx @rorix/standards baseline --status
+npx @rorix/standards baseline --prune
 ```
 
-### `standards explain`
+### `explain`
 
-`standards explain <rule> [--file <path>]` shows, for one file of each type in the project (or the given file): the rule's final setting, the package default, and every config block that sets it, in order (the last one wins). It also says whether the rule is protected.
+`npx @rorix/standards explain <rule> [--file <path>]` shows, for one file of each type in the project (or the given file): the rule's final setting, the package default, and every config block that sets it, in order (the last one wins). It also says whether the rule is protected.
 
 ```text
-no-eval (protected: standards check warns if it is turned off)
+no-eval (protected: npx @rorix/standards check warns if it is turned off)
   src/index.ts
     setting:         warn
     package default: error
     set by:          @rorix/ts-js/rules → project/rules
 ```
 
-### `standards doctor`
+### `doctor`
 
 | Check | Fails the command? |
 |---|---|
@@ -173,7 +173,7 @@ The tools for each technology are listed under `standards.tools` in this package
 At the root of a workspace (`pnpm-workspace.yaml` `packages`, or `package.json` `workspaces` for npm, Yarn and Bun) that has no ESLint config of its own, `init`, `check`, `fix` and `doctor` run once per workspace package, each with its own technology (`init` asks for each package). `.editorconfig`, `.vscode/` and the install hardening go in the root, where editors and package managers read them; each package's VS Code defaults are merged in. With a root ESLint config, the root is treated as one project, because that config already lints the whole repo. Run `baseline` and `explain` inside a package.
 
 ```text
-$ standards check
+$ npx @rorix/standards check
 ▸ packages/api
 Preset: @rorix/standards/node (@rorix/standards@0.2.0)
 ESLint       ✔ 0 errors, 0 warnings (formatting included)
@@ -204,7 +204,7 @@ Plain TypeScript or JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angu
 
 ### How do I adopt coding standards in an existing project with many errors?
 
-Run `npx @rorix/standards baseline`. It applies the safe auto-fixes and records the ESLint errors that remain in `eslint-suppressions.json` (commit it), so `standards check` only fails on new ones. Type errors are not baselined.
+Run `npx @rorix/standards baseline`. It applies the safe auto-fixes and records the ESLint errors that remain in `eslint-suppressions.json` (commit it), so `npx @rorix/standards check` only fails on new ones. Type errors are not baselined.
 
 ### How do I run the checks in CI?
 

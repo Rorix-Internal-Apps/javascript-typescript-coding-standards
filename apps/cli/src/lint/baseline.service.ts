@@ -49,7 +49,7 @@ export class BaselineService {
 
   private async eslintCli(project: Project, args: string[]): Promise<{ code: number; output: string }> {
     const bin = binPath(this.fs, project.cwd, 'eslint');
-    if (!bin) throw new Error('eslint is not installed (run standards init).');
+    if (!bin) throw new Error('eslint is not installed (run npx @rorix/standards init).');
     return this.process.run(bin, ['.', ...args], { cwd: project.cwd, quiet: true });
   }
 

@@ -9,7 +9,7 @@ import { PromptService } from '../core/prompt.service.js';
 import { FrameworkDetectorService } from '../detection/framework-detector.service.js';
 import { PackageManagerService } from '../detection/package-manager.service.js';
 import { WorkspacesService } from '../detection/workspaces.service.js';
-import { configModule, FRAMEWORK_LABELS, FRAMEWORKS, type Framework, type Island, lintRunsEslint, PACKAGE, PACKAGE_MANAGERS, type PackageManager, type Project } from '../frameworks.js';
+import { configModule, FRAMEWORK_LABELS, FRAMEWORKS, type Framework, type Island, lintRunsEslint, missingMainPackage, PACKAGE, PACKAGE_MANAGERS, type PackageManager, type Project } from '../frameworks.js';
 import { HardeningService } from '../hardening/hardening.service.js';
 import { FixRunnerService } from '../lint/fix-runner.service.js';
 import { TypecheckRunnerService } from '../lint/typecheck-runner.service.js';
@@ -65,12 +65,17 @@ export class InitCommand extends CommandRunner {
       if (perPackage) this.log.info(`\n▸ ${this.label}`);
       // Nothing is guessed from package.json: --framework, the project's existing config (a re-run), or the user's answer.
       const configured = this.detector.configured(dir);
-      const framework = o.framework ?? configured?.framework ?? (await this.chooseFramework());
+      const manifest = this.fs.readJson<{ dependencies?: object; devDependencies?: object }>(join(dir, 'package.json'));
+      const given = o.framework ?? configured?.framework;
+      const framework = given ?? (await this.chooseFramework(manifest, o.yes));
+      // An explicit choice (--framework, or the existing config) isn't questioned, only flagged.
+      if (given) this.warnIfMissing(manifest, framework);
       const islands = framework !== 'astro' ? [] : o.island ?? (framework === configured?.framework ? configured.islands : await this.chooseIslands());
+      for (const island of islands) this.warnIfMissing(manifest, island);
       await this.initOne(this.detector.detect(dir, { framework, islands, pm: o.pm }), o, root);
     }
     this.log.actions(this.actions);
-    this.log.info(`\nNext: commit the changes (including .vscode/) and run \`standards check\`${o.fix ? '' : ' (`standards fix` applies the formatting)'}.`);
+    this.log.info(`\nNext: commit the changes (including .vscode/) and run \`npx @rorix/standards check\`${o.fix ? '' : ' (`npx @rorix/standards fix` applies the formatting)'}.`);
   }
 
   private async initOne(project: Project, o: InitOptions, root: string): Promise<void> {
@@ -91,7 +96,7 @@ export class InitCommand extends CommandRunner {
     for (const line of done.filter(l => /^kept .*\badd "/.test(l) || l.startsWith('no install hardening'))) this.actions.push(this.label ? `${this.label}: ${line}` : line);
     const eslintFile = this.templates.findEslintConfig(project.cwd);
     if (eslintFile && !this.fs.readText(join(project.cwd, eslintFile))?.includes(configModule(project.framework))) {
-      this.warn(`${eslintFile} doesn't use ${configModule(project.framework)}. Run \`standards init --force\` to replace it (you'll see a diff first).`);
+      this.warn(`${eslintFile} doesn't use ${configModule(project.framework)}. Run \`npx @rorix/standards init --force\` to replace it (you'll see a diff first).`);
     }
     const scripts = this.fs.readJson<{ scripts?: Record<string, string> }>(join(project.cwd, 'package.json'))?.scripts;
     const lint = scripts?.lint;
@@ -101,18 +106,37 @@ export class InitCommand extends CommandRunner {
       const fixed = await this.fixer.fix(project);
       this.log.summary(fixed);
       const open = fixed.find(r => r.name === 'Still open' && !r.ok);
-      if (open) this.actions.push(`${this.label ? `${this.label}: ` : ''}${open.summary}: see "Still open" above, fix them, or record them with \`standards baseline\``);
+      if (open) this.actions.push(`${this.label ? `${this.label}: ` : ''}${open.summary}: see "Still open" above, fix them, or record them with \`npx @rorix/standards baseline\``);
     }
   }
 
-  /** Asks which technology the project uses. Without a terminal (CI), --framework is required. */
-  private chooseFramework(): Promise<Framework> {
+  /**
+   * Asks which technology the project uses. Without a terminal (CI), --framework is required.
+   * When package.json lacks the technology's main package (Next.js picked for a NestJS app), asks to confirm
+   * and shows the menu again on "no"; with --yes it only warns.
+   */
+  private async chooseFramework(manifest: Parameters<typeof missingMainPackage>[0], yes?: boolean): Promise<Framework> {
     const options = FRAMEWORKS.map(f => ({ value: f, label: FRAMEWORK_LABELS[f] }));
-    return this.prompt.choose(
-      'Which technology does this project use? Only its ESLint plugins and tools are installed.',
-      options,
-      `No terminal to ask which technology this project uses: pass --framework <${FRAMEWORKS.join('|')}>.`,
-    );
+    for (;;) {
+      const picked = await this.prompt.choose(
+        'Which technology does this project use? Only its ESLint plugins and tools are installed.',
+        options,
+        `No terminal to ask which technology this project uses: pass --framework <${FRAMEWORKS.join('|')}>.`,
+      );
+      const missing = missingMainPackage(manifest, picked);
+      if (!missing) return picked;
+      if (yes) {
+        this.warnIfMissing(manifest, picked);
+        return picked;
+      }
+      if (await this.prompt.confirm(`${FRAMEWORK_LABELS[picked]} projects have "${missing}" in package.json, but this one doesn't. Use ${FRAMEWORK_LABELS[picked]} anyway?`)) return picked;
+    }
+  }
+
+  /** Flags a technology (or Astro island) whose main package isn't in package.json; kept for the "Action needed" block. */
+  private warnIfMissing(manifest: Parameters<typeof missingMainPackage>[0], f: Framework): void {
+    const missing = missingMainPackage(manifest, f);
+    if (missing) this.warn(`${FRAMEWORK_LABELS[f]} was chosen, but "${missing}" isn't in package.json. If this isn't a ${FRAMEWORK_LABELS[f]} project, run \`npx @rorix/standards init --framework <name> --force\` with the right one.`);
   }
 
   /** Astro: which UI frameworks its islands use (each needs its own ESLint plugins). Without a terminal: none, unless --island. */
@@ -124,7 +148,7 @@ export class InitCommand extends CommandRunner {
     return islands;
   }
 
-  /** The `typecheck` script: the same command(s) `standards check` runs (tsc -b, vue-tsc, nuxi typecheck, ngc...). */
+  /** The `typecheck` script: the same command(s) `npx @rorix/standards check` runs (tsc -b, vue-tsc, nuxi typecheck, ngc...). */
   private typecheckScript(project: Project): string {
     const commands = this.typecheck.commands(project);
     return commands.length ? commands.map(c => [c.bin, ...c.args].join(' ')).join(' && ') : 'tsc --noEmit';

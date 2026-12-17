@@ -19,7 +19,7 @@ describe('standards CLI help', () => {
     const { code, out } = runCli(cwd, 'check', '--help');
     expect(code).toBe(0);
     expect(out).toContain('--report-overrides');
-    expect(out).toContain('$ standards check --strict-protected');
+    expect(out).toContain('$ npx @rorix/standards check --strict-protected');
   });
 
   it('--version prints the version', () => {
@@ -29,7 +29,7 @@ describe('standards CLI help', () => {
   });
 });
 
-describe('standards init without a terminal', () => {
+describe('npx @rorix/standards init without a terminal', () => {
   const { run } = tempProject('standards-noterm-', { 'package.json': { name: 'noterm', private: true } });
 
   it('asks for --framework instead of guessing from package.json', () => {

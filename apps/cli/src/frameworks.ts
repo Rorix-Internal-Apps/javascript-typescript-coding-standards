@@ -16,6 +16,27 @@ export const FRAMEWORK_LABELS: Record<Framework, string> = {
   'astro': 'Astro',
 };
 
+/**
+ * The package a project of this technology (or Astro island) always has. `init` never picks the technology
+ * from it; it only warns when the chosen one is missing (e.g. Next.js picked for a NestJS app).
+ * TypeScript/JavaScript and Node.js need none.
+ */
+const MAIN_PACKAGE: Partial<Record<Framework, string>> = {
+  nest: '@nestjs/core',
+  react: 'react',
+  next: 'next',
+  vue: 'vue',
+  nuxt: 'nuxt',
+  angular: '@angular/core',
+  astro: 'astro',
+};
+
+/** The main package the chosen technology expects but package.json doesn't list, if any. */
+export function missingMainPackage(manifest: { dependencies?: object; devDependencies?: object } | undefined, f: Framework): string | undefined {
+  const main = MAIN_PACKAGE[f];
+  return main && !(main in { ...manifest?.dependencies, ...manifest?.devDependencies }) ? main : undefined;
+}
+
 /** The one published package: the CLI plus every framework's configs. */
 export const PACKAGE = '@rorix/standards';
 

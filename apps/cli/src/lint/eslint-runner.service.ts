@@ -20,7 +20,7 @@ export function countMessages(results: Eslint.ESLint.LintResult[]): { errors: nu
 
 export const SUPPRESSIONS_FILE = 'eslint-suppressions.json';
 
-/** Runs the project's own ESLint through its Node API, with its bulk suppressions (`standards baseline`) applied. */
+/** Runs the project's own ESLint through its Node API, with its bulk suppressions (`npx @rorix/standards baseline`) applied. */
 @Injectable()
 export class EslintRunnerService {
   load(cwd: string): Promise<EslintModule> {

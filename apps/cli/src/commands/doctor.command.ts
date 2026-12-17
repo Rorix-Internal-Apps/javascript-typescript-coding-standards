@@ -60,7 +60,7 @@ export class DoctorCommand extends CommandRunner {
     const pkg = installed(this.fs, cwd, PACKAGE);
     const results: StepResult[] = [
       { name: 'Node', ok: satisfies(process.version, NODE_RANGE), summary: `${process.version} (needs ${NODE_RANGE})` },
-      { name: 'Package', ok: !!pkg, summary: pkg ? `${PACKAGE}@${pkg.version} (${FRAMEWORK_LABELS[project.framework]})` : `${PACKAGE} is not installed (run standards init)` },
+      { name: 'Package', ok: !!pkg, summary: pkg ? `${PACKAGE}@${pkg.version} (${FRAMEWORK_LABELS[project.framework]})` : `${PACKAGE} is not installed (run npx @rorix/standards init)` },
     ];
     if (!pkg) return results;
 
@@ -90,7 +90,7 @@ export class DoctorCommand extends CommandRunner {
 
     const missingTools = this.typecheck.commands(project).filter(c => !binPath(this.fs, cwd, c.bin)).map(c => c.bin);
     const tools = this.typecheck.commands(project).map(c => c.label).join(', ') || 'none (no tsconfig.json)';
-    results.push({ name: 'Type check', ok: !missingTools.length, summary: missingTools.length ? `${[...new Set(missingTools)].join(', ')} not installed (run standards init)` : tools });
+    results.push({ name: 'Type check', ok: !missingTools.length, summary: missingTools.length ? `${[...new Set(missingTools)].join(', ')} not installed (run npx @rorix/standards init)` : tools });
 
     // A workspace package uses the root's .editorconfig and .vscode/.
     const shared = [cwd, this.hardening.root(cwd)];

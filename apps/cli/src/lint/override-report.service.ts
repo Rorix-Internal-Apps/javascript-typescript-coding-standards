@@ -113,7 +113,7 @@ export class OverrideReportService {
   async explain(project: Project, rule: string, file?: string): Promise<string> {
     const { pristine, actual, protectedRules, configs, rulesOf } = await this.load(project);
     const files = file ? [join(project.cwd, file)] : representativeFiles(project.cwd);
-    const lines = [`${rule}${protectedRules.has(rule) ? ' (protected: standards check warns if it is turned off)' : ''}`];
+    const lines = [`${rule}${protectedRules.has(rule) ? ' (protected: npx @rorix/standards check warns if it is turned off)' : ''}`];
     for (const path of files) {
       if (await actual.isPathIgnored(path)) continue;
       const rules = await rulesOf(actual, path);
