@@ -1,6 +1,6 @@
 {
   "name": "@rorix/next-standards",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "ESLint, TypeScript and formatting standards for Next.js, built on the official Next.js config (eslint-config-next). No Prettier.",
   "keywords": [
     "eslint",

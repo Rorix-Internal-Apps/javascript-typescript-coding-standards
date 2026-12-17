@@ -1,6 +1,6 @@
 {
   "name": "@rorix/node-standards",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "ESLint, TypeScript and formatting standards for Node.js projects, built on eslint-plugin-n and @tsconfig/node24. No Prettier.",
   "keywords": [
     "eslint",

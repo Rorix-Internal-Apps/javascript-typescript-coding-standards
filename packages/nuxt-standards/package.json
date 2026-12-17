@@ -1,6 +1,6 @@
 {
   "name": "@rorix/nuxt-standards",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "ESLint, TypeScript and formatting standards for Nuxt, built on the official @nuxt/eslint module. No Prettier.",
   "keywords": [
     "eslint",

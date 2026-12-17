@@ -1,6 +1,6 @@
 {
   "name": "@rorix/astro-standards",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "ESLint, TypeScript and formatting standards for Astro, built on eslint-plugin-astro and astro/tsconfigs, with React and Vue islands. No Prettier.",
   "keywords": [
     "eslint",
