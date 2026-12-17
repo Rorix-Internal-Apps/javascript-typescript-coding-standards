@@ -5,7 +5,7 @@ import { installed } from '../core/installed.js';
 import { LoggerService } from '../core/logger.service.js';
 import { FrameworkDetectorService } from '../detection/framework-detector.service.js';
 import { WorkspacesService } from '../detection/workspaces.service.js';
-import { exitCode, packageName, type Project, type StepResult } from '../frameworks.js';
+import { configModule, exitCode, PACKAGE, type Project, type StepResult } from '../frameworks.js';
 import { BaselineService } from '../lint/baseline.service.js';
 import { EslintRunnerService } from '../lint/eslint-runner.service.js';
 import { OverrideReportService } from '../lint/override-report.service.js';
@@ -48,8 +48,8 @@ export class CheckCommand extends CommandRunner {
   }
 
   private async checkOne(project: Project, o: CheckOptions) {
-    const name = packageName(project.framework);
-    const preset = `${name}@${installed(this.fs, project.cwd, name)?.version ?? 'not installed'}`;
+    const version = installed(this.fs, project.cwd, PACKAGE)?.version;
+    const preset = version ? `${configModule(project.framework)} (${PACKAGE}@${version})` : `${PACKAGE} not installed`;
     const json = o.format === 'json';
     if (!json) this.log.info(`Preset: ${preset}\n`);
     const lint = await this.eslint.run(project);

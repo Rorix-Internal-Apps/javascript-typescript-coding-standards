@@ -1,7 +1,7 @@
 {
   "name": "@rorix/standards",
   "version": "0.1.0",
-  "description": "CLI that installs, applies and checks the @rorix coding standards in any JavaScript/TypeScript project.",
+  "description": "ESLint, TypeScript and formatting standards for TypeScript/JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular and Astro, in one package with a CLI that installs only what your project uses. No Prettier.",
   "keywords": [
     "eslint",
     "eslint-config",
@@ -30,7 +30,7 @@
     "url": "git+https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards.git",
     "directory": "apps/cli"
   },
-  "homepage": "https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/tree/main/apps/cli#readme",
+  "homepage": "https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards#readme",
   "bugs": "https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/issues",
   "type": "module",
   "engines": {
@@ -39,22 +39,278 @@
   "bin": {
     "standards": "dist/standards.js"
   },
+  "exports": {
+    "./package.json": "./package.json",
+    "./astro/tsconfig/strictest": "./configs/astro/tsconfig/strictest.json",
+    "./*/tsconfig": "./configs/*/tsconfig/tsconfig.json",
+    "./*/vscode/settings.json": "./configs/*/vscode/settings.json",
+    "./*/vscode/extensions.json": "./configs/*/vscode/extensions.json",
+    "./*/editorconfig": "./configs/*/editorconfig",
+    "./*": {
+      "types": "./dist/configs/*.d.ts",
+      "default": "./dist/configs/*.js"
+    }
+  },
   "files": [
     "dist",
+    "configs",
     "THIRD_PARTY_NOTICES.txt",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "node ../../scripts/copy-license.mjs && tsc -p tsconfig.build.json && tsup && node scripts/third-party-notices.mjs",
+    "build": "node ../../scripts/copy-license.mjs && tsc -p tsconfig.build.json && tsup && node scripts/bundle-configs.mjs && node scripts/third-party-notices.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts"
+  },
+  "dependencies": {
+    "globals": "^17.0.0"
+  },
+  "peerDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.0",
+    "@eslint/js": "^10.0.0",
+    "@eslint/markdown": "^9.0.0",
+    "@nuxt/eslint-config": "^1.17.0",
+    "@stylistic/eslint-plugin": "^6.1.0",
+    "@tsconfig/node24": "^24.0.0",
+    "@types/node": ">=22",
+    "@vue/eslint-config-typescript": "^14.9.0",
+    "@vue/tsconfig": "^0.9.0",
+    "angular-eslint": "^22.8.0",
+    "astro": ">=6.0.0",
+    "eslint": "^10.0.0",
+    "eslint-config-next": ">=16.0.0",
+    "eslint-plugin-astro": "~3.2.3",
+    "eslint-plugin-jsx-a11y": "^6.10.0",
+    "eslint-plugin-jsx-a11y-x": "^0.2.1",
+    "eslint-plugin-n": "^18.6.0",
+    "eslint-plugin-react": "^7.37.0",
+    "eslint-plugin-react-hooks": "^7.1.0",
+    "eslint-plugin-vue": "^10.13.0",
+    "eslint-plugin-yml": "^3.10.0",
+    "typescript": ">=5.8.0 <6.1.0",
+    "typescript-eslint": "^8.75.0",
+    "vue-eslint-parser": "^10.4.2",
+    "vue-tsc": "^3.4.0"
+  },
+  "peerDependenciesMeta": {
+    "@astrojs/check": {
+      "optional": true
+    },
+    "@eslint-community/eslint-plugin-eslint-comments": {
+      "optional": true
+    },
+    "@eslint/js": {
+      "optional": true
+    },
+    "@eslint/markdown": {
+      "optional": true
+    },
+    "@nuxt/eslint-config": {
+      "optional": true
+    },
+    "@stylistic/eslint-plugin": {
+      "optional": true
+    },
+    "@tsconfig/node24": {
+      "optional": true
+    },
+    "@types/node": {
+      "optional": true
+    },
+    "@vue/eslint-config-typescript": {
+      "optional": true
+    },
+    "@vue/tsconfig": {
+      "optional": true
+    },
+    "angular-eslint": {
+      "optional": true
+    },
+    "astro": {
+      "optional": true
+    },
+    "eslint": {
+      "optional": true
+    },
+    "eslint-config-next": {
+      "optional": true
+    },
+    "eslint-plugin-astro": {
+      "optional": true
+    },
+    "eslint-plugin-jsx-a11y": {
+      "optional": true
+    },
+    "eslint-plugin-jsx-a11y-x": {
+      "optional": true
+    },
+    "eslint-plugin-n": {
+      "optional": true
+    },
+    "eslint-plugin-react": {
+      "optional": true
+    },
+    "eslint-plugin-react-hooks": {
+      "optional": true
+    },
+    "eslint-plugin-vue": {
+      "optional": true
+    },
+    "eslint-plugin-yml": {
+      "optional": true
+    },
+    "typescript": {
+      "optional": true
+    },
+    "typescript-eslint": {
+      "optional": true
+    },
+    "vue-eslint-parser": {
+      "optional": true
+    },
+    "vue-tsc": {
+      "optional": true
+    }
+  },
+  "standards": {
+    "tools": {
+      "ts-js": [
+        "@eslint-community/eslint-plugin-eslint-comments",
+        "@eslint/js",
+        "@eslint/markdown",
+        "@stylistic/eslint-plugin",
+        "eslint",
+        "eslint-plugin-yml",
+        "typescript",
+        "typescript-eslint"
+      ],
+      "node": [
+        "@eslint-community/eslint-plugin-eslint-comments",
+        "@eslint/js",
+        "@eslint/markdown",
+        "@stylistic/eslint-plugin",
+        "@tsconfig/node24",
+        "@types/node",
+        "eslint",
+        "eslint-plugin-n",
+        "eslint-plugin-yml",
+        "typescript",
+        "typescript-eslint"
+      ],
+      "nest": [
+        "@eslint-community/eslint-plugin-eslint-comments",
+        "@eslint/js",
+        "@eslint/markdown",
+        "@stylistic/eslint-plugin",
+        "@tsconfig/node24",
+        "@types/node",
+        "eslint",
+        "eslint-plugin-n",
+        "eslint-plugin-yml",
+        "typescript",
+        "typescript-eslint"
+      ],
+      "react": [
+        "@eslint-community/eslint-plugin-eslint-comments",
+        "@eslint/js",
+        "@eslint/markdown",
+        "@stylistic/eslint-plugin",
+        "eslint",
+        "eslint-plugin-jsx-a11y",
+        "eslint-plugin-react",
+        "eslint-plugin-react-hooks",
+        "eslint-plugin-yml",
+        "typescript",
+        "typescript-eslint"
+      ],
+      "next": [
+        "@eslint-community/eslint-plugin-eslint-comments",
+        "@eslint/js",
+        "@eslint/markdown",
+        "@stylistic/eslint-plugin",
+        "eslint",
+        "eslint-config-next",
+        "eslint-plugin-jsx-a11y",
+        "eslint-plugin-react",
+        "eslint-plugin-react-hooks",
+        "eslint-plugin-yml",
+        "typescript",
+        "typescript-eslint"
+      ],
+      "vue": [
+        "@eslint-community/eslint-plugin-eslint-comments",
+        "@eslint/js",
+        "@eslint/markdown",
+        "@stylistic/eslint-plugin",
+        "@vue/eslint-config-typescript",
+        "@vue/tsconfig",
+        "eslint",
+        "eslint-plugin-vue",
+        "eslint-plugin-yml",
+        "typescript",
+        "typescript-eslint",
+        "vue-eslint-parser",
+        "vue-tsc"
+      ],
+      "nuxt": [
+        "@eslint-community/eslint-plugin-eslint-comments",
+        "@eslint/js",
+        "@eslint/markdown",
+        "@nuxt/eslint-config",
+        "@stylistic/eslint-plugin",
+        "@vue/eslint-config-typescript",
+        "@vue/tsconfig",
+        "eslint",
+        "eslint-plugin-vue",
+        "eslint-plugin-yml",
+        "typescript",
+        "typescript-eslint",
+        "vue-eslint-parser",
+        "vue-tsc"
+      ],
+      "angular": [
+        "@eslint-community/eslint-plugin-eslint-comments",
+        "@eslint/js",
+        "@eslint/markdown",
+        "@stylistic/eslint-plugin",
+        "angular-eslint",
+        "eslint",
+        "eslint-plugin-yml",
+        "typescript",
+        "typescript-eslint"
+      ],
+      "astro": [
+        "@astrojs/check",
+        "@eslint-community/eslint-plugin-eslint-comments",
+        "@eslint/js",
+        "@eslint/markdown",
+        "@stylistic/eslint-plugin",
+        "astro",
+        "eslint",
+        "eslint-plugin-astro",
+        "eslint-plugin-jsx-a11y-x",
+        "eslint-plugin-yml",
+        "typescript",
+        "typescript-eslint"
+      ]
+    }
   },
   "devDependencies": {
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
     "@nestjs/testing": "12.6.3",
+    "@rorix/angular-standards": "workspace:*",
+    "@rorix/astro-standards": "workspace:*",
+    "@rorix/nest-standards": "workspace:*",
+    "@rorix/next-standards": "workspace:*",
+    "@rorix/node-standards": "workspace:*",
+    "@rorix/nuxt-standards": "workspace:*",
+    "@rorix/react-standards": "workspace:*",
+    "@rorix/ts-js-standards": "workspace:*",
+    "@rorix/vue-standards": "workspace:*",
     "@types/node": "24.19.4",
     "@types/semver": "7.8.0",
     "commander": "11.1.0",

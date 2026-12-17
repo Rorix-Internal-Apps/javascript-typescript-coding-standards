@@ -1,19 +1,45 @@
 # @rorix/standards
 
-CLI that installs, applies and checks the Rorix ESLint, TypeScript and formatting standards in any JavaScript/TypeScript project.
+ESLint, TypeScript and formatting standards for TypeScript/JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular and Astro, in one package, with a CLI that sets your project up and installs only the plugins your technology needs. No Prettier.
 
 ## Quick start
 
 ```sh
-npx @rorix/standards init
-npx @rorix/standards check
+npx @rorix/standards init    # asks which technology the project uses
+npx standards check
 ```
+
+`init` asks for the technology (TypeScript / JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular or Astro), installs `@rorix/standards` plus that technology's ESLint plugins and tools, and writes an `eslint.config.mjs` that uses its config:
+
+```js
+import { reactStandards } from '@rorix/standards/react';
+
+export default reactStandards();
+```
+
+## Configs
+
+| Technology | ESLint config | tsconfig preset |
+|---|---|---|
+| TypeScript / JavaScript | `import { tsJsStandards } from '@rorix/standards/ts-js'` | `@rorix/standards/ts-js/tsconfig` |
+| Node.js | `import { nodeStandards } from '@rorix/standards/node'` | `@rorix/standards/node/tsconfig` |
+| NestJS | `import { nestStandards } from '@rorix/standards/nest'` | `@rorix/standards/nest/tsconfig` |
+| React | `import { reactStandards } from '@rorix/standards/react'` | `@rorix/standards/react/tsconfig` |
+| Next.js | `import { nextStandards } from '@rorix/standards/next'` | `@rorix/standards/next/tsconfig` |
+| Vue | `import { vueStandards } from '@rorix/standards/vue'` | `@rorix/standards/vue/tsconfig` |
+| Nuxt | `import { withNuxtStandards } from '@rorix/standards/nuxt'` | Nuxt generates its own |
+| Angular | `import { angularStandards } from '@rorix/standards/angular'` | `@rorix/standards/angular/tsconfig` |
+| Astro | `import { astroStandards } from '@rorix/standards/astro'` | `@rorix/standards/astro/tsconfig` (or `.../tsconfig/strictest`) |
+
+Each config's rules and options: [ts-js](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md), [node](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/node-standards/README.md), [nest](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/nest-standards/README.md), [react](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/react-standards/README.md), [next](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/next-standards/README.md), [vue](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/vue-standards/README.md), [nuxt](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/nuxt-standards/README.md), [angular](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/angular-standards/README.md), [astro](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/astro-standards/README.md).
+
+Every ESLint plugin is an **optional** dependency of this package, so installing it downloads none of them; `init` installs the ones for your technology. Using a config without its plugins fails with "Cannot find package", and `standards doctor` lists what's missing.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| [`standards init`](#standards-init) | Sets the project up: install hardening, the standards package and its peer tools, wrapper files, VS Code settings, scripts |
+| [`standards init`](#standards-init) | Asks for the technology, then sets the project up: install hardening, `@rorix/standards` and that technology's tools, wrapper files, VS Code settings, scripts |
 | [`standards check`](#standards-check) | Runs ESLint (formatting included) and the type-checker; exits 1 on errors |
 | [`standards fix`](#standards-fix) | Applies every safe auto-fix, then lists what still needs a developer |
 | [`standards baseline`](#standards-baseline) | Adopts the standards in an existing project: fixes what it can, records the remaining errors so only new code must comply |
@@ -24,23 +50,27 @@ npx @rorix/standards check
 
 ### `standards init`
 
-Detects the framework (from `package.json`; for Astro also its React/Vue islands) and package manager (`packageManager` field, then lockfile), then, in this order: writes install hardening, installs the standards package plus any peer tools of its layers that are missing or out of range, writes `eslint.config.mjs`, adds `extends` to `tsconfig.json` (or creates it), writes `.editorconfig`, merges `.vscode/settings.json` and `extensions.json`, and adds `lint`, `lint:fix` and `typecheck` scripts that don't exist yet.
+Asks which technology the project uses: a numbered list (TypeScript / JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular, Astro); for Astro it also asks whether you use React or Vue components (islands). Nothing is guessed from `package.json`. `--framework` (and `--island`) answer instead, and are required without a terminal (CI). Running `init` again keeps the technology your `eslint.config.*` already uses. The package manager is detected (`packageManager` field, then lockfile).
+
+Then, in this order: writes install hardening, installs `@rorix/standards` and the tools its technology needs that are missing or out of range, writes `eslint.config.mjs`, adds `extends` to `tsconfig.json` (or creates it), writes `.editorconfig`, merges `.vscode/settings.json` and `extensions.json`, and adds `lint`, `lint:fix` and `typecheck` scripts that don't exist yet.
 
 It ends with an **Action needed** block that repeats everything you should act on (a leftover ESLint config, a `lint` script that doesn't run ESLint, a TypeScript version it had to change, a tsconfig that doesn't use the preset, problems `--fix` couldn't fix), so nothing is lost in the package manager's install output. In a monorepo, each item names its package.
 
 | Option | What it does |
 |---|---|
-| `--framework <name>` | Skip detection: `ts-js`, `node`, `nest`, `react`, `next`, `vue`, `nuxt`, `angular`, `astro` |
+| `--framework <name>` | The technology, instead of asking: `ts-js`, `node`, `nest`, `react`, `next`, `vue`, `nuxt`, `angular`, `astro` |
+| `--island <name>` | Astro: a UI framework its islands use, `react` or `vue`, instead of asking (repeatable) |
 | `--pm <name>` | Package manager: `pnpm`, `npm`, `yarn`, `bun` (default: detected) |
-| `-y, --yes` | Answer yes to every question (CI) |
+| `-y, --yes` | Answer yes to every yes/no question (CI) |
 | `--force` | Replace existing wrapper files; shows a diff and asks first (unless `--yes`) |
 | `--no-install` | Only write files; install nothing |
 | `--fix` | After setup, apply safe auto-fixes (formatting included) to your code, like `standards fix` |
-| `--package <spec...>` | Install the standards package from these specs instead of npm, e.g. local tarballs |
+| `--package <spec>` | Install `@rorix/standards` from this spec instead of npm, e.g. a local tarball |
 
 ```sh
 npx @rorix/standards init
 npx @rorix/standards init --yes --framework nest
+npx @rorix/standards init --framework astro --island react
 npx @rorix/standards init --force --fix   # create-next-app: replace its ESLint config, apply the formatting
 ```
 
@@ -115,10 +145,10 @@ no-eval (protected: standards check warns if it is turned off)
 | Check | Fails the command? |
 |---|---|
 | Node version (`>=22.13`) | Yes |
-| Standards package installed | Yes |
-| Peer tools of every layer (and of Astro islands) installed and in range | Yes |
+| `@rorix/standards` installed | Yes |
+| The tools of its technology (and of Astro islands) installed and in range | Yes |
 | The type-check tool (`tsc`, `vue-tsc`, `nuxi`, `ngc` or `astro`) installed | Yes |
-| `eslint.config.*` imports the standards package | Yes |
+| `eslint.config.*` imports `@rorix/standards/<technology>` | Yes |
 | `tsconfig.json` extends the preset | No (warning) |
 | `.editorconfig` present | No (warning) |
 | `.vscode/settings.json` present, and which package defaults you overrode | No (warning) |
@@ -128,19 +158,29 @@ no-eval (protected: standards check warns if it is turned off)
 | No Prettier config or dependency left over | No (warning) |
 | `eslint-suppressions.json` committed, when there is one | No (warning) |
 
+## Without the CLI
+
+ESLint, TypeScript and your editor only read configuration from files in your project, so installing the package alone sets nothing up. To do by hand what `init` does, for example for React:
+
+```sh
+npm install -D @rorix/standards eslint typescript typescript-eslint @eslint/js @eslint/markdown @stylistic/eslint-plugin @eslint-community/eslint-plugin-eslint-comments eslint-plugin-yml eslint-plugin-react eslint-plugin-react-hooks eslint-plugin-jsx-a11y --legacy-peer-deps
+```
+
+The tools for each technology are listed under `standards.tools` in this package's `package.json`, with their version ranges under `peerDependencies`. Then create `eslint.config.mjs` (see [Configs](#configs)), add `"extends": "@rorix/standards/react/tsconfig"` to `tsconfig.json`, and copy `@rorix/standards/react/editorconfig` and `@rorix/standards/react/vscode/*.json` if you want them. `--legacy-peer-deps` is for npm only: `eslint-plugin-jsx-a11y` doesn't list ESLint 10 as supported yet, though it works with it.
+
 ## Monorepos
 
-At the root of a workspace (`pnpm-workspace.yaml` `packages`, or `package.json` `workspaces` for npm, Yarn and Bun) that has no ESLint config of its own, `init`, `check`, `fix` and `doctor` run once per workspace package, each with its own framework. `.editorconfig`, `.vscode/` and the install hardening go in the root, where editors and package managers read them; each package's VS Code defaults are merged in. With a root ESLint config, the root is treated as one project, because that config already lints the whole repo. Run `baseline` and `explain` inside a package.
+At the root of a workspace (`pnpm-workspace.yaml` `packages`, or `package.json` `workspaces` for npm, Yarn and Bun) that has no ESLint config of its own, `init`, `check`, `fix` and `doctor` run once per workspace package, each with its own technology (`init` asks for each package). `.editorconfig`, `.vscode/` and the install hardening go in the root, where editors and package managers read them; each package's VS Code defaults are merged in. With a root ESLint config, the root is treated as one project, because that config already lints the whole repo. Run `baseline` and `explain` inside a package.
 
 ```text
 $ standards check
 ▸ packages/api
-Preset: @rorix/node-standards@0.1.0
+Preset: @rorix/standards/node (@rorix/standards@0.2.0)
 ESLint       ✔ 0 errors, 0 warnings (formatting included)
 TypeScript   ✔ no errors (tsc)
 
 ▸ packages/web
-Preset: @rorix/react-standards@0.1.0
+Preset: @rorix/standards/react (@rorix/standards@0.2.0)
 ...
 ```
 
@@ -150,13 +190,13 @@ Preset: @rorix/react-standards@0.1.0
 - Existing `tsconfig.json` files only get an `extends` line; existing `.vscode/*.json` keep every key you set.
 - Install hardening: `minimumReleaseAge` / `trustPolicy` / `blockExoticSubdeps` in `pnpm-workspace.yaml`, or `min-release-age=7` in `.npmrc`. Existing values are kept.
 - ESLint and TypeScript always run from your project's `node_modules`, so your pinned versions are used.
-- The CLI is a single bundled file with no runtime dependencies. Bundled licenses are listed in `THIRD_PARTY_NOTICES.txt`.
+- The CLI is a single bundled file; its only runtime dependency is `globals`, and every ESLint plugin is optional. Bundled licenses are listed in `THIRD_PARTY_NOTICES.txt`.
 
 ## FAQ
 
 ### How do I add ESLint and TypeScript checks to a project in one command?
 
-Run `npx @rorix/standards init` in the project folder. It detects the framework and package manager, installs the matching `@rorix/*-standards` package with ESLint and its plugins, and writes `eslint.config.mjs`, the `tsconfig.json` `extends`, `.editorconfig`, VS Code settings and the `lint`, `lint:fix` and `typecheck` scripts.
+Run `npx @rorix/standards init` in the project folder and pick the technology. It installs `@rorix/standards` with ESLint and that technology's plugins, and writes `eslint.config.mjs`, the `tsconfig.json` `extends`, `.editorconfig`, VS Code settings and the `lint`, `lint:fix` and `typecheck` scripts.
 
 ### Which frameworks does the CLI support?
 

@@ -26,7 +26,7 @@ async function templates(files: Record<string, string>, confirm = false) {
 
 describe('templates', () => {
   it('renders the ESLint wrapper for a framework', () => {
-    expect(eslintConfigTemplate('ts-js')).toContain("import { tsJsStandards } from '@rorix/ts-js-standards';");
+    expect(eslintConfigTemplate('ts-js')).toContain("import { tsJsStandards } from '@rorix/standards/ts-js';");
     expect(eslintConfigTemplate('ts-js')).toContain('export default tsJsStandards();');
     expect(eslintConfigTemplate('astro', ['react', 'vue'])).toContain("export default astroStandards({ islands: ['react', 'vue'] });");
   });
@@ -51,7 +51,7 @@ describe('templates', () => {
     const { service, fs } = await templates({ 'tsconfig.json': '{\n  // mine\n  "compilerOptions": { "strict": false }\n}\n' });
     expect(await service.tsconfig(project, {})).toMatch(/^updated/);
     const text = fs.files.get('/project/tsconfig.json') ?? '';
-    expect(text).toContain('"extends": "@rorix/ts-js-standards/tsconfig"');
+    expect(text).toContain('"extends": "@rorix/standards/ts-js/tsconfig"');
     expect(text).toContain('// mine');
     expect(text).toContain('"strict": false');
   });
@@ -64,8 +64,8 @@ describe('templates', () => {
     });
     const react = { ...project, framework: 'react' as const };
     expect(service.solutionReferences('/project')).toEqual(['./tsconfig.app.json', './tsconfig.node.json']);
-    expect(await service.tsconfig(react, {})).toBe('updated ./tsconfig.app.json (extends @rorix/react-standards/tsconfig)');
-    expect(fs.files.get('/project/tsconfig.app.json')).toContain('"extends": "@rorix/react-standards/tsconfig"');
+    expect(await service.tsconfig(react, {})).toBe('updated ./tsconfig.app.json (extends @rorix/standards/react/tsconfig)');
+    expect(fs.files.get('/project/tsconfig.app.json')).toContain('"extends": "@rorix/standards/react/tsconfig"');
     expect(fs.files.get('/project/tsconfig.node.json')).not.toContain('extends');
     expect(fs.files.get('/project/tsconfig.json')).not.toContain('extends');
   });
@@ -75,7 +75,7 @@ describe('templates', () => {
       'tsconfig.json': '{\n  "compilerOptions": { "strict": true },\n  "files": [],\n  "references": [{ "path": "./tsconfig.app.json" }]\n}\n',
       'tsconfig.app.json': '{ "extends": "./tsconfig.json" }',
     });
-    expect(await service.tsconfig({ ...project, framework: 'angular' }, {})).toBe('updated tsconfig.json (extends @rorix/angular-standards/tsconfig)');
+    expect(await service.tsconfig({ ...project, framework: 'angular' }, {})).toBe('updated tsconfig.json (extends @rorix/standards/angular/tsconfig)');
     expect(fs.files.get('/project/tsconfig.app.json')).toBe('{ "extends": "./tsconfig.json" }');
   });
 

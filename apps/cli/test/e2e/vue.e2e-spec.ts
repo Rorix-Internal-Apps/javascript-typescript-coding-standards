@@ -6,8 +6,8 @@ describe('standards CLI on a create-vue project', () => {
   const { ctx, runIn } = scaffold('standards-vue-', 'npx', ['--yes', 'create-vue@3.24.0', 'app', '--ts', '--eslint']);
 
   it('init --yes --force --fix replaces eslint.config.ts in place, and check passes with vue-tsc', () => {
-    const init = runIn('init', '--yes', '--force', '--fix', ...packageArgs('vue', 'ts-js'));
-    expect(init.out).toContain('Framework: vue → @rorix/vue-standards');
+    const init = runIn('init', '--yes', '--force', '--fix', ...packageArgs('vue'));
+    expect(init.out).toContain('Framework: vue → @rorix/standards/vue');
     expect(init.out).toContain('replaced eslint.config.ts');
     expect(init.out).not.toContain('not ESLint');
     expect(init.code).toBe(0);

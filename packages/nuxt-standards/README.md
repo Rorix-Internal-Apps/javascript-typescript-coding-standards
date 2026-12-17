@@ -1,8 +1,10 @@
-# @rorix/nuxt-standards
+# Nuxt standards: `@rorix/standards/nuxt`
+
+> Reference for the Nuxt config in [`@rorix/standards`](https://www.npmjs.com/package/@rorix/standards). This folder is its source; it isn't published on its own. Install `@rorix/standards` (`npx @rorix/standards init`).
 
 ESLint, TypeScript and formatting standards for Nuxt, built on the official @nuxt/eslint module. No Prettier.
 
-Extends [`@rorix/vue-standards`](https://www.npmjs.com/package/@rorix/vue-standards) and [`@rorix/ts-js-standards`](https://www.npmjs.com/package/@rorix/ts-js-standards).
+Extends [`@rorix/standards/vue`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/vue-standards/README.md) and [`@rorix/standards/ts-js`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md).
 
 ## Quick start
 
@@ -16,7 +18,7 @@ npx @rorix/standards check
 `init` replaces the `eslint.config.mjs` the module wrote with:
 
 ```js
-import { withNuxtStandards } from '@rorix/nuxt-standards';
+import { withNuxtStandards } from '@rorix/standards/nuxt';
 
 export default withNuxtStandards();
 ```
@@ -25,7 +27,7 @@ Or keep Nuxt's own form and pass our items in:
 
 ```js
 import withNuxt from './.nuxt/eslint.config.mjs';
-import { nuxtStandards } from '@rorix/nuxt-standards';
+import { nuxtStandards } from '@rorix/standards/nuxt';
 
 export default withNuxt(...nuxtStandards({ rules: { 'vue/no-v-html': 'warn' } }));
 ```
@@ -37,7 +39,7 @@ export default withNuxt(...nuxtStandards({ rules: { 'vue/no-v-html': 'warn' } })
 | Area | Default |
 |---|---|
 | Nuxt | Nuxt's generated config (`@nuxt/eslint`): its dirs, auto-import globals, `nuxt/*` rules |
-| Base + Vue | Everything in `@rorix/vue-standards`, using Nuxt's plugin objects (`@typescript-eslint`, `vue`, `import`, `nuxt`), so no plugin is registered twice |
+| Base + Vue | Everything in `@rorix/standards/vue`, using Nuxt's plugin objects (`@typescript-eslint`, `vue`, `import`, `nuxt`), so no plugin is registered twice |
 | Formatting | Ours only. Keep `eslint: { config: { stylistic: false } }` (the default) in `nuxt.config`; `withNuxtStandards` stops with a clear message otherwise |
 | Precedence | Nuxt's general rules → our base and Vue layer → Nuxt's path-specific choices → `options.rules` → extra blocks |
 | tsconfig | Nuxt's own (generated in `.nuxt/`); `init` leaves it alone |
@@ -49,7 +51,7 @@ export default withNuxt(...nuxtStandards({ rules: { 'vue/no-v-html': 'warn' } })
 
 ## Options and overrides
 
-Same options as [`@rorix/ts-js-standards`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options):
+Same options as [`@rorix/standards/ts-js`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options):
 
 ```js
 export default withNuxtStandards(
@@ -62,7 +64,7 @@ export default withNuxtStandards(
 
 ### How do I use @nuxt/eslint without Prettier, with shared rules?
 
-Use `withNuxtStandards()` from `@rorix/nuxt-standards`. It combines Nuxt's config with typescript-eslint's type-checked presets, the Vue layer and ESLint Stylistic formatting.
+Use `withNuxtStandards()` from `@rorix/standards/nuxt`. It combines Nuxt's config with typescript-eslint's type-checked presets, the Vue layer and ESLint Stylistic formatting.
 
 ## License
 

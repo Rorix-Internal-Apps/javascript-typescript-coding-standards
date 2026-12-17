@@ -29,6 +29,16 @@ describe('standards CLI help', () => {
   });
 });
 
+describe('standards init without a terminal', () => {
+  const { run } = tempProject('standards-noterm-', { 'package.json': { name: 'noterm', private: true } });
+
+  it('asks for --framework instead of guessing from package.json', () => {
+    const { code, out } = run('init', '--no-install');
+    expect(out).toContain('pass --framework <ts-js|node|nest|react|next|vue|nuxt|angular|astro>');
+    expect(code).toBe(1);
+  });
+});
+
 describe('standards CLI on a fresh TypeScript project', () => {
   const { ctx, run } = tempProject('standards-tsjs-', {
     'package.json': { name: 'fresh', private: true, type: 'module' },
@@ -41,10 +51,10 @@ describe('standards CLI on a fresh TypeScript project', () => {
 
   it('init --yes installs the package and writes the wrapper files', () => {
     const { code, out } = run('init', '--yes', '--pm', 'npm', ...packageArgs('ts-js'));
-    expect(out).toContain('installed @rorix/ts-js-standards');
+    expect(out).toContain('installed @rorix/standards + ');
     expect(code).toBe(0);
     expect(read('eslint.config.mjs')).toContain('tsJsStandards()');
-    expect(JSON.parse(read('tsconfig.json'))).toEqual({ extends: '@rorix/ts-js-standards/tsconfig' });
+    expect(JSON.parse(read('tsconfig.json'))).toEqual({ extends: '@rorix/standards/ts-js/tsconfig' });
     expect(read('.editorconfig')).toContain('root = true');
     expect(read('.vscode/settings.json')).toContain('source.fixAll.eslint');
     expect(read('.vscode/extensions.json')).toContain('dbaeumer.vscode-eslint');
@@ -60,7 +70,7 @@ describe('standards CLI on a fresh TypeScript project', () => {
 
   it('check passes', () => {
     const { code, out } = run('check');
-    expect(out).toMatch(/Preset: @rorix\/ts-js-standards@\d/);
+    expect(out).toMatch(/Preset: @rorix\/standards\/ts-js \(@rorix\/standards@\d/);
     expect(out).toMatch(/ESLint\s+✔ 0 errors, 0 warnings/);
     expect(out).toMatch(/TypeScript\s+✔ no errors/);
     expect(code).toBe(0);
@@ -68,12 +78,12 @@ describe('standards CLI on a fresh TypeScript project', () => {
 
   it('doctor passes', () => {
     const { code, out } = run('doctor');
-    expect(out).toMatch(/Peers\s+✔/);
+    expect(out).toMatch(/Tools\s+✔/);
     expect(code).toBe(0);
   });
 
   it('check --report-overrides lists project changes with where they were set', () => {
-    write('eslint.config.mjs', `import { tsJsStandards } from '@rorix/ts-js-standards';
+    write('eslint.config.mjs', `import { tsJsStandards } from '@rorix/standards/ts-js';
 
 export default tsJsStandards(
   { rules: { 'no-eval': 'off', '@typescript-eslint/no-explicit-any': 'warn' } },
@@ -99,7 +109,7 @@ export default tsJsStandards(
     expect(run('check').code).toBe(0);
   });
   it('fix --dry-run shows a diff and writes nothing; --type and --rule narrow the fixes', () => {
-    write('eslint.config.mjs', "import { tsJsStandards } from '@rorix/ts-js-standards';\n\nexport default tsJsStandards();\n");
+    write('eslint.config.mjs', "import { tsJsStandards } from '@rorix/standards/ts-js';\n\nexport default tsJsStandards();\n");
     write('src/style.ts', 'export const a = "x"\nexport const list = [1,2]\n');
     const dry = run('fix', '--dry-run');
     expect(dry.out).toContain('--- src/style.ts');
@@ -142,7 +152,7 @@ export default tsJsStandards(
   });
 
   it('explain shows the setting, the package default and the blocks that set it', () => {
-    write('eslint.config.mjs', "import { tsJsStandards } from '@rorix/ts-js-standards';\n\nexport default tsJsStandards({ rules: { 'no-eval': 'warn' } });\n");
+    write('eslint.config.mjs', "import { tsJsStandards } from '@rorix/standards/ts-js';\n\nexport default tsJsStandards({ rules: { 'no-eval': 'warn' } });\n");
     const { code, out } = run('explain', 'no-eval', '--file', 'src/index.ts');
     expect(code).toBe(0);
     expect(out).toContain('no-eval (protected');
@@ -157,7 +167,7 @@ export default tsJsStandards(
     expect(code).toBe(1);
     const report = JSON.parse(stdout) as { ok: boolean; preset: string; problems: { rule: string; file: string }[] };
     expect(report.ok).toBe(false);
-    expect(report.preset).toMatch(/^@rorix\/ts-js-standards@/);
+    expect(report.preset).toMatch(/^@rorix\/standards\/ts-js \(@rorix\/standards@\d/);
     expect(report.problems).toEqual(expect.arrayContaining([expect.objectContaining({ rule: 'no-eval', file: 'src/bad.ts' })]));
   });
 });

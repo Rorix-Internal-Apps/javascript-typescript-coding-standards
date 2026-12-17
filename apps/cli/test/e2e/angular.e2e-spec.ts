@@ -8,9 +8,9 @@ describe('standards CLI on an `ng new` project', () => {
   const { ctx, runIn } = scaffold('standards-ng-', 'npx', ['--yes', '@angular/cli@22.3.0', 'new', 'app', '--defaults', '--skip-git', '--package-manager', 'npm', '--ssr=false', '--style=css']);
 
   it('init --yes --fix extends the root tsconfig, and check passes with ngc for app and spec', () => {
-    const init = runIn('init', '--yes', '--fix', ...packageArgs('angular', 'ts-js'));
-    expect(init.out).toContain('Framework: angular → @rorix/angular-standards');
-    expect(init.out).toContain('updated tsconfig.json (extends @rorix/angular-standards/tsconfig)');
+    const init = runIn('init', '--yes', '--fix', ...packageArgs('angular'));
+    expect(init.out).toContain('Framework: angular → @rorix/standards/angular');
+    expect(init.out).toContain('updated tsconfig.json (extends @rorix/standards/angular/tsconfig)');
     expect(init.code).toBe(0);
     const check = runIn('check');
     expect(check.out).toMatch(/ESLint\s+✔ 0 errors/);

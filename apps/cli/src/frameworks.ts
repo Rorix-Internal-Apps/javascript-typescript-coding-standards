@@ -3,7 +3,24 @@ export type Framework = (typeof FRAMEWORKS)[number];
 export type PackageManager = 'pnpm' | 'npm' | 'yarn' | 'bun';
 export const PACKAGE_MANAGERS: PackageManager[] = ['pnpm', 'npm', 'yarn', 'bun'];
 
-export const packageName = (f: Framework): string => `@rorix/${f}-standards`;
+/** Names shown in the `init` menu. */
+export const FRAMEWORK_LABELS: Record<Framework, string> = {
+  'ts-js': 'TypeScript / JavaScript',
+  'node': 'Node.js',
+  'nest': 'NestJS',
+  'react': 'React',
+  'next': 'Next.js',
+  'vue': 'Vue',
+  'nuxt': 'Nuxt',
+  'angular': 'Angular',
+  'astro': 'Astro',
+};
+
+/** The one published package: the CLI plus every framework's configs. */
+export const PACKAGE = '@rorix/standards';
+
+/** Where a framework's config lives inside it: `@rorix/standards/react`, `.../react/tsconfig`, ... */
+export const configModule = (f: Framework): string => `${PACKAGE}/${f}`;
 export const factoryName = (f: Framework): string => `${f.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())}Standards`;
 
 /** UI frameworks an Astro project uses for islands. */
@@ -11,7 +28,7 @@ export type Island = 'react' | 'vue';
 
 export interface Project {
   cwd: string;
-  /** Astro islands found in the project's dependencies. */
+  /** Astro islands the project uses (chosen in `init`, then read from its ESLint config). */
   islands?: Island[];
   framework: Framework;
   pm: PackageManager;
