@@ -7,9 +7,13 @@ import { afterAll, beforeAll, inject } from 'vitest';
 
 export const cli = fileURLToPath(new URL('../../dist/standards.js', import.meta.url));
 
+/** The package's current version, as `pnpm pack` puts it in the tarball name. */
+const version = (name: string): string =>
+  (JSON.parse(readFileSync(new URL(`../../../../packages/${name}-standards/package.json`, import.meta.url), 'utf8')) as { version: string }).version;
+
 /** `--package file:<tarball>` for each standards package (call inside a test). */
 export const packageArgs = (...names: string[]): string[] =>
-  names.flatMap(n => ['--package', `file:${join(inject('tarballs'), `rorix-${n}-standards-0.0.0.tgz`)}`]);
+  names.flatMap(n => ['--package', `file:${join(inject('tarballs'), `rorix-${n}-standards-${version(n)}.tgz`)}`]);
 
 /** Scaffolders pick a package manager from npm_config_user_agent, which says pnpm when the tests run under pnpm. */
 export const scaffoldEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'npm_config_user_agent'));
