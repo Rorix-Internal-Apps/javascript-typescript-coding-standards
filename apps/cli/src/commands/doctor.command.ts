@@ -2,12 +2,12 @@ import { join } from 'node:path';
 import { Command, CommandRunner } from 'nest-commander';
 import { satisfies } from 'semver';
 import { FsService } from '../core/fs.service.js';
-import { binPath, installed, projectPeers } from '../core/installed.js';
+import { binPath, installed, projectTools } from '../core/installed.js';
 import { ProcessService } from '../core/process.service.js';
 import { LoggerService } from '../core/logger.service.js';
 import { FrameworkDetectorService } from '../detection/framework-detector.service.js';
 import { WorkspacesService } from '../detection/workspaces.service.js';
-import { exitCode, lintRunsEslint, packageName, type Project, type StepResult } from '../frameworks.js';
+import { configModule, exitCode, FRAMEWORK_LABELS, lintRunsEslint, PACKAGE, type Project, type StepResult } from '../frameworks.js';
 import { HardeningService } from '../hardening/hardening.service.js';
 import { SUPPRESSIONS_FILE } from '../lint/eslint-runner.service.js';
 import { TypecheckRunnerService } from '../lint/typecheck-runner.service.js';
@@ -56,20 +56,20 @@ export class DoctorCommand extends CommandRunner {
 
   checks(project: Project): StepResult[] {
     const { cwd } = project;
-    const name = packageName(project.framework);
-    const pkg = installed(this.fs, cwd, name);
+    const name = configModule(project.framework);
+    const pkg = installed(this.fs, cwd, PACKAGE);
     const results: StepResult[] = [
       { name: 'Node', ok: satisfies(process.version, NODE_RANGE), summary: `${process.version} (needs ${NODE_RANGE})` },
-      { name: 'Package', ok: !!pkg, summary: pkg ? `${name}@${pkg.version}` : `${name} is not installed (run standards init)` },
+      { name: 'Package', ok: !!pkg, summary: pkg ? `${PACKAGE}@${pkg.version} (${FRAMEWORK_LABELS[project.framework]})` : `${PACKAGE} is not installed (run standards init)` },
     ];
     if (!pkg) return results;
 
-    const peerProblems = Object.entries(projectPeers(this.fs, project)).flatMap(([peer, range]) => {
+    const peerProblems = Object.entries(projectTools(this.fs, project)).flatMap(([peer, range]) => {
       const version = installed(this.fs, cwd, peer)?.version;
       if (!version) return [`${peer} missing (needs ${range})`];
       return satisfies(version, range) ? [] : [`${peer}@${version} (needs ${range})`];
     });
-    results.push({ name: 'Peers', ok: !peerProblems.length, summary: peerProblems.length ? peerProblems.join('; ') : 'all installed and in range' });
+    results.push({ name: 'Tools', ok: !peerProblems.length, summary: peerProblems.length ? peerProblems.join('; ') : 'all installed and in range' });
 
     const eslintFile = this.templates.findEslintConfig(cwd);
     const usesPackage = !!eslintFile && !!this.fs.readText(join(cwd, eslintFile))?.includes(name);

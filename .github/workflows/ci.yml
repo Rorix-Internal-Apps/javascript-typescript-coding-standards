@@ -71,6 +71,10 @@ jobs:
             echo "::error::This PR changes a published package without a changeset. Run 'pnpm changeset' (or 'pnpm changeset --empty' when users aren't affected) and commit the file."
             exit 1
           fi
+          # packages/* are internal (private) but bundled into @rorix/standards, which changesets can't see.
+          if git diff --quiet "origin/$BASE...HEAD" -- packages/ || ! git diff --quiet --diff-filter=A "origin/$BASE...HEAD" -- .changeset/; then exit 0; fi
+          echo "::error::This PR changes packages/, which is bundled into @rorix/standards, without a changeset. Run 'pnpm changeset' and pick @rorix/standards (or 'pnpm changeset --empty' when users aren't affected)."
+          exit 1
 
   dco:
     name: DCO sign-off

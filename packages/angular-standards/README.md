@@ -1,8 +1,10 @@
-# @rorix/angular-standards
+# Angular standards: `@rorix/standards/angular`
+
+> Reference for the Angular config in [`@rorix/standards`](https://www.npmjs.com/package/@rorix/standards). This folder is its source; it isn't published on its own. Install `@rorix/standards` (`npx @rorix/standards init`).
 
 ESLint, TypeScript and formatting standards for Angular, built on angular-eslint (TypeScript and HTML templates) and Angular strict mode. No Prettier.
 
-Extends [`@rorix/ts-js-standards`](https://www.npmjs.com/package/@rorix/ts-js-standards): everything there applies to your `.ts` files too.
+Extends [`@rorix/standards/ts-js`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md): everything there applies to your `.ts` files too.
 
 ## Quick start
 
@@ -15,18 +17,18 @@ npx @rorix/standards check
 
 ```js
 // eslint.config.mjs
-import { angularStandards } from '@rorix/angular-standards';
+import { angularStandards } from '@rorix/standards/angular';
 
 export default angularStandards();
 ```
 
-`init` adds `"extends": "@rorix/angular-standards/tsconfig"` to the root `tsconfig.json` (which `tsconfig.app.json` and `tsconfig.spec.json` extend), and sets `typecheck` to `ngc` for each of them.
+`init` adds `"extends": "@rorix/standards/angular/tsconfig"` to the root `tsconfig.json` (which `tsconfig.app.json` and `tsconfig.spec.json` extend), and sets `typecheck` to `ngc` for each of them.
 
 ## What's included
 
 | Area | Default |
 |---|---|
-| Base | Everything in `@rorix/ts-js-standards` |
+| Base | Everything in `@rorix/standards/ts-js` |
 | TypeScript | angular-eslint `tsRecommended`, as `ng add angular-eslint` sets it up |
 | Selectors | Components `app-*` (kebab-case), directives `app*` (camelCase), like `ng new` |
 | Templates | angular-eslint `templateRecommended` + `templateAccessibility` (off with `a11y: false`), for `.html` files and inline `template:` strings |
@@ -42,7 +44,7 @@ TypeScript is formatted by ESLint Stylistic. Templates are **not** formatted on 
 
 ## Options and overrides
 
-Same options as [`@rorix/ts-js-standards`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options), plus `a11y`. Custom selector prefix:
+Same options as [`@rorix/standards/ts-js`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options), plus `a11y`. Custom selector prefix:
 
 ```js
 export default angularStandards({
@@ -57,7 +59,7 @@ export default angularStandards({
 
 ### How do I lint Angular templates with ESLint flat config?
 
-Use `angularStandards()` from `@rorix/angular-standards`: it lints `.html` templates and inline `template:` strings with angular-eslint's template parser, including the accessibility rules.
+Use `angularStandards()` from `@rorix/standards/angular`: it lints `.html` templates and inline `template:` strings with angular-eslint's template parser, including the accessibility rules.
 
 ## License
 

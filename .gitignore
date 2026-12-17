@@ -71,3 +71,6 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 !/packages/ts-js-standards/vscode/
 /packages/*/editorconfig
 !/packages/ts-js-standards/editorconfig
+
+# Framework config assets copied into the CLI package at build time (apps/cli/scripts/bundle-configs.mjs)
+/apps/cli/configs/

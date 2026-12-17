@@ -1,6 +1,7 @@
 {
   "name": "@rorix/react-standards",
   "version": "0.1.0",
+  "private": true,
   "description": "ESLint, TypeScript and formatting standards for React projects, built on eslint-plugin-react, react-hooks (React Compiler rules) and jsx-a11y. No Prettier.",
   "keywords": [
     "eslint",
@@ -61,10 +62,6 @@
     "eslint-plugin-react-hooks": "^7.1.0",
     "eslint-plugin-jsx-a11y": "^6.10.0",
     "globals": "^17.0.0"
-  },
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
   },
   "devDependencies": {
     "@types/node": "24.19.4",

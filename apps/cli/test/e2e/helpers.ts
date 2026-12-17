@@ -7,13 +7,15 @@ import { afterAll, beforeAll, inject } from 'vitest';
 
 export const cli = fileURLToPath(new URL('../../dist/standards.js', import.meta.url));
 
-/** The package's current version, as `pnpm pack` puts it in the tarball name. */
-const version = (name: string): string =>
-  (JSON.parse(readFileSync(new URL(`../../../../packages/${name}-standards/package.json`, import.meta.url), 'utf8')) as { version: string }).version;
+const version = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version;
 
-/** `--package file:<tarball>` for each standards package (call inside a test). */
-export const packageArgs = (...names: string[]): string[] =>
-  names.flatMap(n => ['--package', `file:${join(inject('tarballs'), `rorix-${n}-standards-${version(n)}.tgz`)}`]);
+/** `--package file:<tarball>` for @rorix/standards (call inside a test), plus `--framework` and Astro `--island`s when given. */
+export const packageArgs = (framework?: string, ...islands: string[]): string[] => [
+  ...(framework ? ['--framework', framework] : []),
+  ...islands.flatMap(i => ['--island', i]),
+  '--package',
+  `file:${join(inject('tarballs'), `rorix-standards-${version}.tgz`)}`,
+];
 
 /** Scaffolders pick a package manager from npm_config_user_agent, which says pnpm when the tests run under pnpm. */
 export const scaffoldEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => key !== 'npm_config_user_agent'));

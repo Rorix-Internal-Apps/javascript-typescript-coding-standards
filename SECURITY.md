@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest minor release of each `@rorix/*` package gets security fixes. Nothing is published yet, so no versions are supported for now.
+Only the latest minor release of `@rorix/standards` gets security fixes. The framework packages published as `0.1.0` (`@rorix/<framework>-standards`) are replaced by `@rorix/standards` and get no fixes.
 
 ## Reporting a vulnerability
 

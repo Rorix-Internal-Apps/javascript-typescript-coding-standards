@@ -2,13 +2,14 @@ import { join } from 'node:path';
 import { Command, CommandRunner, Option } from 'nest-commander';
 import { gtr, satisfies } from 'semver';
 import { FsService } from '../core/fs.service.js';
-import { installed, projectPeers } from '../core/installed.js';
+import { installed, projectTools } from '../core/installed.js';
 import { LoggerService } from '../core/logger.service.js';
 import { ProcessService } from '../core/process.service.js';
+import { PromptService } from '../core/prompt.service.js';
 import { FrameworkDetectorService } from '../detection/framework-detector.service.js';
 import { PackageManagerService } from '../detection/package-manager.service.js';
 import { WorkspacesService } from '../detection/workspaces.service.js';
-import { FRAMEWORKS, type Framework, lintRunsEslint, PACKAGE_MANAGERS, type PackageManager, packageName, type Project } from '../frameworks.js';
+import { configModule, FRAMEWORK_LABELS, FRAMEWORKS, type Framework, type Island, lintRunsEslint, PACKAGE, PACKAGE_MANAGERS, type PackageManager, type Project } from '../frameworks.js';
 import { HardeningService } from '../hardening/hardening.service.js';
 import { FixRunnerService } from '../lint/fix-runner.service.js';
 import { TypecheckRunnerService } from '../lint/typecheck-runner.service.js';
@@ -16,6 +17,7 @@ import { TemplateService } from '../templates/template.service.js';
 
 interface InitOptions {
   framework?: Framework;
+  island?: Island[];
   pm?: PackageManager;
   yes?: boolean;
   force?: boolean;
@@ -37,6 +39,7 @@ export class InitCommand extends CommandRunner {
     private readonly fs: FsService,
     private readonly log: LoggerService,
     private readonly workspaces: WorkspacesService,
+    private readonly prompt: PromptService,
   ) {
     super();
   }
@@ -60,7 +63,11 @@ export class InitCommand extends CommandRunner {
     for (const dir of targets) {
       this.label = perPackage ? this.workspaces.label(root, dir) : '';
       if (perPackage) this.log.info(`\n▸ ${this.label}`);
-      await this.initOne(this.detector.detect(dir, { framework: o.framework, pm: o.pm }), o, root);
+      // Nothing is guessed from package.json: --framework, the project's existing config (a re-run), or the user's answer.
+      const configured = this.detector.configured(dir);
+      const framework = o.framework ?? configured?.framework ?? (await this.chooseFramework());
+      const islands = framework !== 'astro' ? [] : o.island ?? (framework === configured?.framework ? configured.islands : await this.chooseIslands());
+      await this.initOne(this.detector.detect(dir, { framework, islands, pm: o.pm }), o, root);
     }
     this.log.actions(this.actions);
     this.log.info(`\nNext: commit the changes (including .vscode/) and run \`standards check\`${o.fix ? '' : ' (`standards fix` applies the formatting)'}.`);
@@ -68,10 +75,10 @@ export class InitCommand extends CommandRunner {
 
   private async initOne(project: Project, o: InitOptions, root: string): Promise<void> {
     const islands = project.islands?.length ? ` · islands: ${project.islands.join(', ')}` : '';
-    this.log.info(`Framework: ${project.framework} → ${packageName(project.framework)}${islands} · package manager: ${project.pm}`);
+    this.log.info(`Framework: ${project.framework} → ${configModule(project.framework)}${islands} · package manager: ${project.pm}`);
 
     const done = [this.hardening.apply(project)];
-    if (o.install !== false) done.push(...(await this.install(project, o.package ?? [project.framework, ...(project.islands ?? [])].map(packageName))));
+    if (o.install !== false) done.push(...(await this.install(project, o.package ?? [PACKAGE])));
     done.push(
       await this.templates.eslintConfig(project, o),
       await this.templates.tsconfig(project, o),
@@ -83,8 +90,8 @@ export class InitCommand extends CommandRunner {
     // Outcomes that leave a decision to the user: a tsconfig that doesn't use the preset, no hardening.
     for (const line of done.filter(l => /^kept .*\badd "/.test(l) || l.startsWith('no install hardening'))) this.actions.push(this.label ? `${this.label}: ${line}` : line);
     const eslintFile = this.templates.findEslintConfig(project.cwd);
-    if (eslintFile && !this.fs.readText(join(project.cwd, eslintFile))?.includes(packageName(project.framework))) {
-      this.warn(`${eslintFile} doesn't use ${packageName(project.framework)}. Run \`standards init --force\` to replace it (you'll see a diff first).`);
+    if (eslintFile && !this.fs.readText(join(project.cwd, eslintFile))?.includes(configModule(project.framework))) {
+      this.warn(`${eslintFile} doesn't use ${configModule(project.framework)}. Run \`standards init --force\` to replace it (you'll see a diff first).`);
     }
     const scripts = this.fs.readJson<{ scripts?: Record<string, string> }>(join(project.cwd, 'package.json'))?.scripts;
     const lint = scripts?.lint;
@@ -98,25 +105,45 @@ export class InitCommand extends CommandRunner {
     }
   }
 
+  /** Asks which technology the project uses. Without a terminal (CI), --framework is required. */
+  private chooseFramework(): Promise<Framework> {
+    const options = FRAMEWORKS.map(f => ({ value: f, label: FRAMEWORK_LABELS[f] }));
+    return this.prompt.choose(
+      'Which technology does this project use? Only its ESLint plugins and tools are installed.',
+      options,
+      `No terminal to ask which technology this project uses: pass --framework <${FRAMEWORKS.join('|')}>.`,
+    );
+  }
+
+  /** Astro: which UI frameworks its islands use (each needs its own ESLint plugins). Without a terminal: none, unless --island. */
+  private async chooseIslands(): Promise<Island[]> {
+    const islands: Island[] = [];
+    for (const island of ['react', 'vue'] as const) {
+      if (await this.prompt.confirm(`Does this Astro project use ${FRAMEWORK_LABELS[island]} components (islands)?`)) islands.push(island);
+    }
+    return islands;
+  }
+
   /** The `typecheck` script: the same command(s) `standards check` runs (tsc -b, vue-tsc, nuxi typecheck, ngc...). */
   private typecheckScript(project: Project): string {
     const commands = this.typecheck.commands(project);
     return commands.length ? commands.map(c => [c.bin, ...c.args].join(' ')).join(' && ') : 'tsc --noEmit';
   }
 
-  /** Installs the standards package, then any peer tools of its layers that are missing or out of range. */
+  /** Installs the standards package, then the tools its framework needs that are missing or out of range. */
   private async install(project: Project, specs: string[]): Promise<string[]> {
     const add = async (list: string[], options?: { skipPeers: boolean }) => {
       const { code } = await this.process.run(project.pm, this.pms.addDevArgs(project.pm, list, options), { cwd: project.cwd });
       if (code !== 0) throw new Error(`${project.pm} failed to install ${list.join(' ')}`);
     };
-    const name = packageName(project.framework);
-    // Peers are resolved in the second step, once we can read the ranges from the installed package.
+    // Tools are resolved in the second step, once we can read the list and ranges from the installed package.
     await add(specs, { skipPeers: true });
-    const peers = Object.entries(projectPeers(this.fs, project));
-    const needed = peers.filter(([peer, range]) => {
+    const manifest = this.fs.readJson<{ dependencies?: object; devDependencies?: object }>(join(project.cwd, 'package.json'));
+    const declared = new Set(Object.keys({ ...manifest?.dependencies, ...manifest?.devDependencies }));
+    // A tool another workspace package hoisted to the root isn't this package's: declare it here too.
+    const needed = Object.entries(projectTools(this.fs, project)).filter(([peer, range]) => {
       const version = installed(this.fs, project.cwd, peer)?.version;
-      return !version || !satisfies(version, range);
+      return !declared.has(peer) || !version || !satisfies(version, range);
     });
     for (const [peer, range] of needed) {
       const version = installed(this.fs, project.cwd, peer)?.version;
@@ -125,13 +152,19 @@ export class InitCommand extends CommandRunner {
         this.warn(`${peer} ${version} is newer than the standards support (${range}); installing ${peer}@${range}.${why}`);
       }
     }
-    if (needed.length) await add(needed.map(([peer, range]) => `${peer}@${range}`));
-    return [`installed ${name}${needed.length ? ` + ${String(needed.length)} peer tool(s)` : ''}`];
+    // Some plugins still declare an older ESLint peer range (jsx-a11y: up to 9); npm would add its own ESLint for them.
+    if (needed.length) await add(needed.map(([peer, range]) => `${peer}@${range}`), { skipPeers: true });
+    return [`installed ${PACKAGE}${needed.length ? ` + ${String(needed.length)} tool(s) for ${FRAMEWORK_LABELS[project.framework]}` : ''}`];
   }
 
-  @Option({ flags: '--framework <name>', description: 'Skip detection', choices: [...FRAMEWORKS] })
+  @Option({ flags: '--framework <name>', description: 'The technology, instead of asking', choices: [...FRAMEWORKS] })
   parseFramework(value: string): Framework {
     return value as Framework;
+  }
+
+  @Option({ flags: '--island <name>', description: 'Astro: a UI framework its islands use, instead of asking (repeatable)', choices: ['react', 'vue'] })
+  parseIsland(value: string, previous: Island[] = []): Island[] {
+    return [...previous, value as Island];
   }
 
   @Option({ flags: '--pm <name>', description: 'Package manager (default: detected)', choices: PACKAGE_MANAGERS })

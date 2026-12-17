@@ -43,27 +43,41 @@ The Version Packages PR is opened with the workflow's `GITHUB_TOKEN`, and GitHub
 The pipeline can't publish anything until this exists: only the npm user or organization named `rorix` may publish `@rorix/*` packages. An organization with only public packages is free.
 
 - [ ] Create the **`@rorix`** organization on npmjs.com (Rorix's legal owner confirms the name and copyright holder first, see SECURITY.md and LICENSE).
-- [ ] Every member turns on **two-factor authentication** on their own npm account (security key or authenticator app). The per-package "disallow tokens" setting in section 3 is what enforces it when publishing.
-- [ ] Add maintainers. Nobody creates an automation or publish token, except the one-day token for the first release (section 3).
+- [ ] Every member turns on **two-factor authentication** on their own npm account (security key or authenticator app). The package's "disallow tokens" setting in section 3 is what enforces it when publishing.
+- [ ] Add maintainers. Nobody creates an automation or publish token.
 
-## 3. First release: `0.1.0` (by a human)
+## 3. Publishing: one package, `@rorix/standards`
 
-npm only lets you add a trusted publisher to a package that exists, so the very first version of each package can't use Trusted Publishing yet. So the first release goes through the same pipeline with a short-lived token, and all ten packages get provenance from the start. Add the token **before** merging the Version Packages PR, because merging publishes:
+Only `@rorix/standards` is published. `packages/*-standards` are private: their configs are copied into it at build time (`apps/cli/scripts/bundle-configs.mjs`).
 
-1. On npmjs.com, create a **granular access token**: packages and scopes **read and write** for `@rorix`, expiration **1 day**.
-2. Add it as the secret `NPM_FIRST_RELEASE_TOKEN` of the `npm-release` environment (not a repository secret).
-3. Merge the **Version Packages** PR (every package becomes `0.1.0`). The Release workflow publishes all ten packages; check Actions → Release.
-4. **Delete the secret and revoke the token** on npmjs.com right away.
+`0.1.0` went out on 2026-12-17 as ten packages, with a one-day token (npm only lets you add a trusted publisher to a package that exists). From `0.2.0` on, only `@rorix/standards` is released, without a token:
 
-Then:
-
-- [ ] For **each of the ten packages**, package settings → **Trusted Publisher** → GitHub Actions:
+- [ ] On npmjs.com, open **`@rorix/standards`** → **Settings** → **Trusted Publisher** → GitHub Actions:
   - Organization or user `Rorix-Internal-Apps`, repository `javascript-typescript-coding-standards`.
   - Workflow filename `release.yml`, environment name `npm-release`.
   - Allowed actions: tick **`npm publish`** (the workflow publishes directly); leave `npm dist-tag` unticked.
-  - A new trusted publisher must be used within 2 days, so set them up just before the next release, or re-create them when they expire.
-- [ ] For each package, **Publishing access** → **Require two-factor authentication and disallow tokens**.
-- [ ] Update the README status line, add the npm and provenance badges, and update the supported versions in SECURITY.md.
+  - A new trusted publisher must be used within 2 days, so set it up just before the release, or re-create it when it expires.
+- [ ] After `0.2.0` is out: **Settings** → **Publishing access** → **Require two-factor authentication and disallow tokens**.
+- [ ] No `NPM_FIRST_RELEASE_TOKEN` secret is left in the `npm-release` environment, and no token is listed under Access Tokens on npmjs.com.
+
+### Removing the nine `0.1.0` framework packages
+
+npm only allows unpublishing within **72 hours** of publishing (here: until **2026-12-20, 11:17 UTC**) and only when no other package depends on it, so dependents go first. After `@rorix/standards@0.2.0` is on npm, a maintainer runs, logged in with 2FA (`npm login`):
+
+```sh
+npm unpublish @rorix/nest-standards --force
+npm unpublish @rorix/next-standards --force
+npm unpublish @rorix/nuxt-standards --force
+npm unpublish @rorix/astro-standards --force
+npm unpublish @rorix/angular-standards --force
+npm unpublish @rorix/node-standards --force
+npm unpublish @rorix/react-standards --force
+npm unpublish @rorix/vue-standards --force
+npm unpublish @rorix/ts-js-standards --force
+npm logout
+```
+
+`--force` removes every version (`0.1.0` and npm's empty `0.0.0-stage` placeholder). If the deadline has passed, deprecate them instead: `npm deprecate @rorix/<name>-standards "Use @rorix/standards instead: npx @rorix/standards init"`. Then delete their GitHub releases and tags (`@rorix/<name>-standards@0.1.0`) if you want them gone from the repository page too.
 
 ## 4. Every later release
 
@@ -73,8 +87,8 @@ Then:
 ## 5. Check the setup
 
 - [ ] A direct push to `main` is rejected, so nothing reaches npm without a merged pull request.
-- [ ] Every package page on npmjs.com shows the **provenance** badge (from `0.1.0`).
-- [ ] `npm audit signatures` in a project that installs the packages reports verified attestations.
-- [ ] No npm token exists: none in GitHub secrets, none listed under Access Tokens on npmjs.com, and every package disallows tokens.
+- [ ] The `@rorix/standards` page on npmjs.com shows the **provenance** badge.
+- [ ] `npm audit signatures` in a project that installs `@rorix/standards` reports verified attestations.
+- [ ] No npm token exists: none in GitHub secrets, none listed under Access Tokens on npmjs.com, and `@rorix/standards` disallows tokens.
 
 If something goes wrong, follow the incident response in [SECURITY.md](./SECURITY.md).

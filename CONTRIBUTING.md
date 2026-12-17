@@ -26,7 +26,7 @@ This adds `Signed-off-by: Your Name <you@example.com>`. You keep the copyright o
 
 ## Changesets
 
-If your change touches a published package, run `pnpm changeset`: pick the packages, choose `patch` (fix), `minor` (new feature or rule) or `major` (breaking change), and describe the change for users. Changesets calculates the new versions and writes the changelogs; never edit a `version` field by hand. CI fails a pull request that changes a package without a changeset. For changes users never see (tests, internal refactors), add an empty one with `pnpm changeset --empty`.
+If your change touches a published package, run `pnpm changeset`: pick the packages, choose `patch` (fix), `minor` (new feature or rule) or `major` (breaking change), and describe the change for users. Changesets calculates the new versions and writes the changelogs; never edit a `version` field by hand. Only `@rorix/standards` is published: a change under `packages/` (the internal configs it bundles) also needs a changeset for `@rorix/standards`. CI fails a pull request that changes a package without a changeset. For changes users never see (tests, internal refactors), add an empty one with `pnpm changeset --empty`.
 
 Maintainers release through CI (see [RELEASING.md](./RELEASING.md)), never from a laptop.
 

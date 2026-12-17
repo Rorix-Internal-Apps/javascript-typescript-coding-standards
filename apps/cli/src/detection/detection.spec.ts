@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FsService } from '../core/fs.service.js';
 import { lintRunsEslint } from '../frameworks.js';
 import { memoryFs } from '../testing.js';
-import { FrameworkDetectorService } from './framework-detector.service.js';
+import { configuredFramework, FrameworkDetectorService } from './framework-detector.service.js';
 import { PackageManagerService } from './package-manager.service.js';
 
 async function detector(files: Record<string, string>) {
@@ -14,32 +14,36 @@ async function detector(files: Record<string, string>) {
 }
 const pkg = (deps: Record<string, string>, extra: object = {}) => JSON.stringify({ dependencies: deps, ...extra });
 
-describe('framework detection', () => {
+describe('framework from the ESLint config', () => {
+  const config = (body: string) => ({ 'package.json': pkg({ react: '1', next: '1' }), 'eslint.config.mjs': body });
+
   it.each([
-    [{ '@nestjs/core': '1', 'react': '1' }, 'nest'],
-    [{ next: '1', react: '1' }, 'next'],
-    [{ nuxt: '1', vue: '1' }, 'nuxt'],
-    [{ '@angular/core': '1' }, 'angular'],
-    [{ astro: '1', react: '1' }, 'astro'],
-    [{ vue: '1' }, 'vue'],
-    [{ 'react': '1', '@types/node': '1' }, 'react'],
-    [{ '@types/node': '1' }, 'node'],
-    [{}, 'ts-js'],
-  ])('%o → %s', async (deps, expected) => {
-    const d = await detector({ 'package.json': pkg(deps) });
-    expect(d.detect('/project').framework).toBe(expected);
+    ["import { reactStandards } from '@rorix/standards/react';\nexport default reactStandards();", 'react'],
+    ['import { withNuxtStandards } from "@rorix/standards/nuxt";', 'nuxt'],
+    ["import { tsJsStandards } from '@rorix/standards/ts-js';", 'ts-js'],
+  ])('%s → %s', async (body, expected) => {
+    expect((await detector(config(body))).detect('/project').framework).toBe(expected);
   });
 
-  it('honours --framework and finds Astro islands', async () => {
-    expect((await detector({ 'package.json': pkg({ '@nestjs/core': '1' }) })).detect('/project', { framework: 'ts-js' }).framework).toBe('ts-js');
-    const astro = await detector({ 'package.json': pkg({ astro: '1', react: '1', vue: '1' }) });
-    expect(astro.detect('/project')).toMatchObject({ framework: 'astro', islands: ['react', 'vue'] });
-    expect((await detector({ 'package.json': pkg({ react: '1' }) })).detect('/project').islands).toEqual([]);
+  it('never guesses from package.json dependencies', async () => {
+    for (const body of ["import next from 'eslint-config-next';", "import x from '@rorix/standards/unknown';"]) {
+      const d = await detector(config(body));
+      expect(() => d.detect('/project')).toThrow(/Run `standards init` first/);
+    }
+    await expect(detector({ 'package.json': pkg({ react: '1' }) }).then(d => d.detect('/project'))).rejects.toThrow(/isn't set up/);
+  });
+
+  it('reads Astro islands, and --framework wins over the config', async () => {
+    expect(configuredFramework("import { astroStandards } from '@rorix/standards/astro';\nexport default astroStandards({ islands: ['react', 'vue'] });"))
+      .toEqual({ framework: 'astro', islands: ['react', 'vue'] });
+    expect(configuredFramework("import { reactStandards } from '@rorix/standards/react'; // islands: ['vue']")?.islands).toEqual([]);
+    const d = await detector(config("import { reactStandards } from '@rorix/standards/react';"));
+    expect(d.detect('/project', { framework: 'node' }).framework).toBe('node');
   });
 
   it('fails without package.json', async () => {
     const d = await detector({});
-    expect(() => d.detect('/project')).toThrow(/No package.json/);
+    expect(() => d.detect('/project', { framework: 'ts-js' })).toThrow(/No package.json/);
   });
 });
 
@@ -52,7 +56,7 @@ describe('package manager detection', () => {
     [{ 'package.json': pkg({}) }, 'npm'],
   ])('%#', async (files, expected) => {
     const d = await detector(files);
-    expect(d.detect('/project').pm).toBe(expected);
+    expect(d.detect('/project', { framework: 'ts-js' }).pm).toBe(expected);
   });
 });
 

@@ -1,9 +1,9 @@
 # AGENTS.md
 
-pnpm monorepo publishing `@rorix/*` coding-standard packages (ESLint flat config, tsconfig, VS Code, EditorConfig) plus the `@rorix/standards` CLI.
+pnpm monorepo publishing one package, `@rorix/standards`: the CLI plus every framework's coding-standard config (ESLint flat config, tsconfig, VS Code, EditorConfig).
 
-- `packages/<name>-standards/`: configuration-only packages. Each layer calls its parent factory and never copies its rules (ts-js → node → nest, ts-js → react → next, ts-js → vue → nuxt, ts-js → angular, ts-js → astro).
-- `apps/cli/`: the NestJS CLI. Read `apps/cli/AGENTS.md` before working there.
+- `packages/<name>-standards/`: the configs, as **private** packages (never published); `apps/cli/scripts/bundle-configs.mjs` copies them into `@rorix/standards` as `@rorix/standards/<name>`. Each layer calls its parent factory and never copies its rules (ts-js → node → nest, ts-js → react → next, ts-js → vue → nuxt, ts-js → angular, ts-js → astro).
+- `apps/cli/`: `@rorix/standards`, the NestJS CLI and the published package. Read `apps/cli/AGENTS.md` before working there. Its `package.json` lists the tools each framework needs (`standards.tools`, ranges in optional `peerDependencies`); `src/core/tools.spec.ts` checks they match `packages/`.
 - `tests/fixtures/`: sample projects per package (valid + invalid code).
 
 Rules:

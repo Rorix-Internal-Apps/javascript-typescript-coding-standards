@@ -1,8 +1,10 @@
-# @rorix/ts-js-standards
+# TypeScript / JavaScript standards: `@rorix/standards/ts-js`
+
+> Reference for the TypeScript / JavaScript config in [`@rorix/standards`](https://www.npmjs.com/package/@rorix/standards). This folder is its source; it isn't published on its own. Install `@rorix/standards` (`npx @rorix/standards init`).
 
 ESLint, TypeScript and formatting standards for TypeScript and JavaScript projects, built on the official ESLint and typescript-eslint presets. No Prettier.
 
-It's the base layer of the [Rorix coding standards](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/README.md); every framework package extends it.
+It's the base layer of the [Rorix coding standards](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/README.md); every other technology config extends it.
 
 ## Quick start
 
@@ -65,31 +67,31 @@ One-off exceptions need a reason:
 
 Installing the package alone doesn't apply anything: ESLint, TypeScript and VS Code only read configuration from files in your project.
 
-1. Install the package **and its peer tools as your own dev dependencies** (npm installs peers automatically, but pnpm keeps them out of the top of `node_modules`, where the VS Code extension looks):
+1. Install `@rorix/standards` **and its technology's tools as your own dev dependencies** (every plugin is an optional dependency, so nothing else installs them):
 
    ```sh
-   pnpm add -D @rorix/ts-js-standards eslint @eslint/js typescript typescript-eslint @stylistic/eslint-plugin @eslint/markdown eslint-plugin-yml @eslint-community/eslint-plugin-eslint-comments
+   pnpm add -D @rorix/standards eslint @eslint/js typescript typescript-eslint @stylistic/eslint-plugin @eslint/markdown eslint-plugin-yml @eslint-community/eslint-plugin-eslint-comments
    ```
 
-   Framework packages need their own peers too, e.g. `eslint-plugin-n @tsconfig/node24 @types/node` for node and nest.
+   Other technologies need their own tools too, listed under `standards.tools` in `@rorix/standards`'s `package.json`, e.g. `eslint-plugin-n @tsconfig/node24 @types/node` for node and nest.
 
 2. Create `eslint.config.mjs`:
 
    ```js
-   import { tsJsStandards } from '@rorix/ts-js-standards';
+   import { tsJsStandards } from '@rorix/standards/ts-js';
 
    export default tsJsStandards();
    ```
 
-3. Extend the tsconfig preset (`"extends": "@rorix/ts-js-standards/tsconfig"`); type-aware rules need every `.ts` file in a tsconfig.
-4. Copy `node_modules/@rorix/ts-js-standards/editorconfig` to `.editorconfig`, and its `vscode/settings.json` and `vscode/extensions.json` into `.vscode/`.
+3. Extend the tsconfig preset (`"extends": "@rorix/standards/ts-js/tsconfig"`); type-aware rules need every `.ts` file in a tsconfig.
+4. Copy `node_modules/@rorix/standards/ts-js/editorconfig` to `.editorconfig`, and its `vscode/settings.json` and `vscode/extensions.json` into `.vscode/`.
 5. Add scripts: `"lint": "eslint ."`, `"lint:fix": "eslint . --fix"`, `"typecheck": "tsc --noEmit"`.
 
 ## FAQ
 
 ### How do I use ESLint without Prettier?
 
-Use `@rorix/ts-js-standards`, which formats code with ESLint Stylistic instead of Prettier, and enable `source.fixAll.eslint` on save. This package ships both the rules and the VS Code settings.
+Use `@rorix/standards/ts-js`, which formats code with ESLint Stylistic instead of Prettier, and enable `source.fixAll.eslint` on save. `@rorix/standards` ships both the rules and the VS Code settings.
 
 ### Why do I get "file not found in project" errors?
 
