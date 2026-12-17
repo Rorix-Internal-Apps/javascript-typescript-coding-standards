@@ -8,8 +8,8 @@ describe('standards CLI on a Vite React project', () => {
   const { ctx, runIn } = scaffold('standards-vite-', 'npm', ['create', '--yes', 'vite@9.4.0', 'app', '--', '--template', 'react-ts', '--no-interactive']);
 
   it('init --yes --fix sets up TypeScript 6, extends tsconfig.app.json, and check passes', () => {
-    const init = runIn('init', '--yes', '--fix', ...packageArgs('react', 'ts-js'));
-    expect(init.out).toContain('Framework: react → @rorix/react-standards');
+    const init = runIn('init', '--yes', '--fix', ...packageArgs('react'));
+    expect(init.out).toContain('Framework: react → @rorix/standards/react');
     expect(init.out).toMatch(/typescript 7\.\d+\.\d+ is newer than the standards support/);
     // Repeated after the install output, so it isn't lost.
     const actions = init.out.slice(init.out.lastIndexOf('Action needed:'));

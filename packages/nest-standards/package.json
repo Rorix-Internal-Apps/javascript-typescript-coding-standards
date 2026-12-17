@@ -1,6 +1,7 @@
 {
   "name": "@rorix/nest-standards",
   "version": "0.1.0",
+  "private": true,
   "description": "ESLint, TypeScript and formatting standards for NestJS projects, matching the official nest new setup. No Prettier.",
   "keywords": [
     "eslint",
@@ -58,10 +59,6 @@
     "@rorix/node-standards": "workspace:^"
   },
   "peerDependencies": {},
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
-  },
   "devDependencies": {
     "@types/node": "24.19.4",
     "eslint": "10.16.0",

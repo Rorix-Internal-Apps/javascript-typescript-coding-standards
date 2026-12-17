@@ -8,10 +8,10 @@ describe('standards CLI on a Node.js project', () => {
   });
 
   it('detects Node from @types/node; init and check pass; doctor checks the type-check tool', () => {
-    const init = run('init', '--yes', ...packageArgs('node', 'ts-js'));
-    expect(init.out).toContain('Framework: node → @rorix/node-standards');
+    const init = run('init', '--yes', ...packageArgs('node'));
+    expect(init.out).toContain('Framework: node → @rorix/standards/node');
     expect(init.code).toBe(0);
-    expect(readJson<{ extends: string }>(`${ctx.dir}/tsconfig.json`).extends).toBe('@rorix/node-standards/tsconfig');
+    expect(readJson<{ extends: string }>(`${ctx.dir}/tsconfig.json`).extends).toBe('@rorix/standards/node/tsconfig');
     const check = run('check');
     expect(check.out).toMatch(/ESLint\s+✔ 0 errors/);
     expect(check.out).toMatch(/TypeScript\s+✔ no errors \(tsc\)/);

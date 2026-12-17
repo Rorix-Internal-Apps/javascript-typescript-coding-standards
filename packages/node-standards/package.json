@@ -1,6 +1,7 @@
 {
   "name": "@rorix/node-standards",
   "version": "0.1.0",
+  "private": true,
   "description": "ESLint, TypeScript and formatting standards for Node.js projects, built on eslint-plugin-n and @tsconfig/node24. No Prettier.",
   "keywords": [
     "eslint",
@@ -61,10 +62,6 @@
     "@tsconfig/node24": "^24.0.0",
     "@types/node": ">=22",
     "eslint-plugin-n": "^18.6.0"
-  },
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
   },
   "devDependencies": {
     "@tsconfig/node24": "24.0.6",
