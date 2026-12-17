@@ -5,7 +5,7 @@ import { FsService } from '../core/fs.service.js';
 import { LoggerService } from '../core/logger.service.js';
 import { resolveFromProject } from '../core/project-require.js';
 import { PromptService } from '../core/prompt.service.js';
-import { factoryName, type Framework, type Island, packageName, type Project } from '../frameworks.js';
+import { factoryName, type Framework, type Island, configModule, type Project } from '../frameworks.js';
 import { VscodeSettingsService } from './vscode-settings.service.js';
 
 export const ESLINT_CONFIG_FILES = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts', 'eslint.config.mts', 'eslint.config.cts'];
@@ -25,9 +25,9 @@ export function lineDiff(before: string, after: string): string {
 export function eslintConfigTemplate(f: Framework, islands: Island[] = []): string {
   const docs = `// Defaults: https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/tree/main/packages/${f}-standards#readme`;
   // Nuxt: our items go into Nuxt's generated withNuxt (or its CI fallback when .nuxt isn't prepared).
-  if (f === 'nuxt') return `import { withNuxtStandards } from '${packageName(f)}';\n\n${docs}\nexport default withNuxtStandards();\n`;
+  if (f === 'nuxt') return `import { withNuxtStandards } from '${configModule(f)}';\n\n${docs}\nexport default withNuxtStandards();\n`;
   const options = islands.length ? `{ islands: [${islands.map(i => `'${i}'`).join(', ')}] }` : '';
-  return `import { ${factoryName(f)} } from '${packageName(f)}';\n\n${docs}\nexport default ${factoryName(f)}(${options});\n`;
+  return `import { ${factoryName(f)} } from '${configModule(f)}';\n\n${docs}\nexport default ${factoryName(f)}(${options});\n`;
 }
 
 const JSON_FORMAT = { formattingOptions: { insertSpaces: true, tabSize: 2, eol: '\n' } };
@@ -95,7 +95,7 @@ export class TemplateService {
    */
   async tsconfig(project: Project, opts: WriteOptions): Promise<string> {
     if (project.framework === 'nuxt') return 'kept tsconfig.json (Nuxt generates its tsconfig in .nuxt/)';
-    const preset = `${packageName(project.framework)}/tsconfig`;
+    const preset = `${configModule(project.framework)}/tsconfig`;
     const references = this.solutionReferences(project.cwd);
     // A root with compilerOptions (Angular) is the base its references extend, so the preset goes there.
     const rootIsBase = this.fs.readJson<{ compilerOptions?: object }>(join(project.cwd, 'tsconfig.json'))?.compilerOptions !== undefined;
@@ -110,9 +110,9 @@ export class TemplateService {
   }
 
   private packageFile(project: Project, file: string): string {
-    const path = resolveFromProject(project.cwd, `${packageName(project.framework)}/${file}`);
+    const path = resolveFromProject(project.cwd, `${configModule(project.framework)}/${file}`);
     const text = path && this.fs.readText(path);
-    if (!text) throw new Error(`${packageName(project.framework)} is not installed (missing ${file}).`);
+    if (!text) throw new Error(`${configModule(project.framework)} is not installed (missing ${file}).`);
     return text;
   }
 

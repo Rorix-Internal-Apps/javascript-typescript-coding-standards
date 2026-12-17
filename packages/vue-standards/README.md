@@ -1,8 +1,10 @@
-# @rorix/vue-standards
+# Vue standards: `@rorix/standards/vue`
+
+> Reference for the Vue config in [`@rorix/standards`](https://www.npmjs.com/package/@rorix/standards). This folder is its source; it isn't published on its own. Install `@rorix/standards` (`npx @rorix/standards init`).
 
 ESLint, TypeScript and formatting standards for Vue projects, built on eslint-plugin-vue and @vue/tsconfig. ESLint formats whole .vue files. No Prettier.
 
-Extends [`@rorix/ts-js-standards`](https://www.npmjs.com/package/@rorix/ts-js-standards): everything there applies here too, in `.vue` files as well.
+Extends [`@rorix/standards/ts-js`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md): everything there applies here too, in `.vue` files as well.
 
 ## Quick start
 
@@ -17,7 +19,7 @@ npx @rorix/standards check
 
 ```js
 // eslint.config.mjs (or .ts)
-import { vueStandards } from '@rorix/vue-standards';
+import { vueStandards } from '@rorix/standards/vue';
 
 export default vueStandards();
 ```
@@ -26,7 +28,7 @@ export default vueStandards();
 
 | Area | Default |
 |---|---|
-| Base | Everything in `@rorix/ts-js-standards`, applied to `.vue` files too (type-aware rules included) |
+| Base | Everything in `@rorix/standards/ts-js`, applied to `.vue` files too (type-aware rules included) |
 | Vue | `eslint-plugin-vue` `flat/recommended`, including template formatting rules |
 | TypeScript in SFCs | From `@vue/eslint-config-typescript`: `<script lang="ts">` required (`vue/block-lang`), the project service for `.vue`, type-aware rules off for SFCs without TypeScript, and the `no-unsafe-*` rules that misfire on idiomatic Vue code turned off |
 | Formatting | ESLint Stylistic in `<script>`; `vue/html-indent` uses the same indent in `<template>` |
@@ -39,7 +41,7 @@ create-vue's `tsconfig.app.json` already extends `@vue/tsconfig`; `init` keeps i
 
 ## Options and overrides
 
-Same options as [`@rorix/ts-js-standards`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options):
+Same options as [`@rorix/standards/ts-js`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options):
 
 ```js
 export default vueStandards(
@@ -52,7 +54,7 @@ export default vueStandards(
 
 ### How do I lint Vue single-file components with TypeScript and ESLint flat config?
 
-Use `vueStandards()` from `@rorix/vue-standards`. It sets up vue-eslint-parser with typescript-eslint inside `<script lang="ts">`, including type-aware rules.
+Use `vueStandards()` from `@rorix/standards/vue`. It sets up vue-eslint-parser with typescript-eslint inside `<script lang="ts">`, including type-aware rules.
 
 ## License
 

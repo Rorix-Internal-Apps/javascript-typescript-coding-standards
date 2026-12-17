@@ -1,8 +1,10 @@
-# @rorix/next-standards
+# Next.js standards: `@rorix/standards/next`
+
+> Reference for the Next.js config in [`@rorix/standards`](https://www.npmjs.com/package/@rorix/standards). This folder is its source; it isn't published on its own. Install `@rorix/standards` (`npx @rorix/standards init`).
 
 ESLint, TypeScript and formatting standards for Next.js, built on the official Next.js config (eslint-config-next). No Prettier.
 
-Extends [`@rorix/react-standards`](https://www.npmjs.com/package/@rorix/react-standards) and [`@rorix/ts-js-standards`](https://www.npmjs.com/package/@rorix/ts-js-standards).
+Extends [`@rorix/standards/react`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/react-standards/README.md) and [`@rorix/standards/ts-js`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md).
 
 ## Quick start
 
@@ -17,7 +19,7 @@ npx @rorix/standards check
 
 ```js
 // eslint.config.mjs
-import { nextStandards } from '@rorix/next-standards';
+import { nextStandards } from '@rorix/standards/next';
 
 export default nextStandards();
 ```
@@ -26,7 +28,7 @@ export default nextStandards();
 
 | Area | Default |
 |---|---|
-| Base | Everything in `@rorix/react-standards` and `@rorix/ts-js-standards` |
+| Base | Everything in `@rorix/standards/react` and `@rorix/standards/ts-js` |
 | Next.js | `eslint-config-next/core-web-vitals`, including `@next/next` rules, `import` rules and Next's ignores (`.next/`, `out/`, `build/`, `next-env.d.ts`) |
 | Next's TypeScript choices | `no-unused-vars` and `no-unused-expressions` as warnings (from `eslint-config-next/typescript`) |
 | Precedence | Next's own rule choices win over the React layer (e.g. `react/no-unknown-property` off for styled-jsx) |
@@ -40,7 +42,7 @@ How it composes with eslint-config-next:
 
 ## Options and overrides
 
-Same options as [`@rorix/react-standards`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/react-standards/README.md#options-and-overrides):
+Same options as [`@rorix/standards/react`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/react-standards/README.md#options-and-overrides):
 
 ```js
 export default nextStandards(
@@ -52,7 +54,7 @@ export default nextStandards(
 
 ### How do I set up ESLint flat config for Next.js 16?
 
-Install `@rorix/next-standards` (or run `npx @rorix/standards init`) and export `nextStandards()` from `eslint.config.mjs`. It builds on `eslint-config-next`.
+Install `@rorix/standards/next` (or run `npx @rorix/standards init`) and export `nextStandards()` from `eslint.config.mjs`. It builds on `eslint-config-next`.
 
 ## License
 

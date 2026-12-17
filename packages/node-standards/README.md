@@ -1,8 +1,10 @@
-# @rorix/node-standards
+# Node.js standards: `@rorix/standards/node`
+
+> Reference for the Node.js config in [`@rorix/standards`](https://www.npmjs.com/package/@rorix/standards). This folder is its source; it isn't published on its own. Install `@rorix/standards` (`npx @rorix/standards init`).
 
 ESLint, TypeScript and formatting standards for Node.js projects, built on eslint-plugin-n and @tsconfig/node24. No Prettier.
 
-Extends [`@rorix/ts-js-standards`](https://www.npmjs.com/package/@rorix/ts-js-standards): everything there applies here too.
+Extends [`@rorix/standards/ts-js`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md): everything there applies here too.
 
 ## Quick start
 
@@ -10,25 +12,25 @@ Extends [`@rorix/ts-js-standards`](https://www.npmjs.com/package/@rorix/ts-js-st
 npx @rorix/standards init
 ```
 
-Or by hand: install `@rorix/node-standards` plus its peer tools and those of `@rorix/ts-js-standards`, then:
+Or by hand: install `@rorix/standards` plus the Node.js tools (listed under `standards.tools.node` in its `package.json`), then:
 
 ```js
 // eslint.config.mjs
-import { nodeStandards } from '@rorix/node-standards';
+import { nodeStandards } from '@rorix/standards/node';
 
 export default nodeStandards();
 ```
 
 ```json
 // tsconfig.json
-{ "extends": "@rorix/node-standards/tsconfig", "include": ["src"] }
+{ "extends": "@rorix/standards/node/tsconfig", "include": ["src"] }
 ```
 
 ## What's included
 
 | Area | Default |
 |---|---|
-| Base | Everything in `@rorix/ts-js-standards` |
+| Base | Everything in `@rorix/standards/ts-js` |
 | Node | `eslint-plugin-n` `flat/recommended` (ESM or CommonJS from your `package.json` `type`), Node globals |
 | TypeScript files | `n/no-missing-import` off: `tsc` already reports missing modules and understands type-only paths |
 | tsconfig | ts-js preset + `@tsconfig/node24` (`module: nodenext`, `target: es2024`, `types: ["node"]`) |
@@ -37,7 +39,7 @@ export default nodeStandards();
 
 ## Options and overrides
 
-Same options as [`@rorix/ts-js-standards`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options). For example:
+Same options as [`@rorix/standards/ts-js`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options). For example:
 
 ```js
 export default nodeStandards(
@@ -50,7 +52,7 @@ export default nodeStandards(
 
 ### How do I lint a Node.js project with ESLint flat config and TypeScript?
 
-Use `nodeStandards()` from `@rorix/node-standards`, which combines typescript-eslint's type-checked presets with eslint-plugin-n.
+Use `nodeStandards()` from `@rorix/standards/node`, which combines typescript-eslint's type-checked presets with eslint-plugin-n.
 
 ## License
 

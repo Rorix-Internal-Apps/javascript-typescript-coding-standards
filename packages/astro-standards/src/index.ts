@@ -46,8 +46,8 @@ const firstByName = (configs: Linter.Config[]): Linter.Config[] => {
 export function astroLayer(options: ResolvedOptions, islands: Island[] = []): Linter.Config[] {
   const files = [...new Set([...options.files, ...ASTRO_FILES, ...(islands.includes('vue') ? VUE_FILES : [])])];
   const o = { ...options, files, jsx: options.jsx || islands.includes('react') };
-  if (islands.includes('react') && !react) throw new Error("islands: ['react'] needs @rorix/react-standards. Install it (npx @rorix/standards init does).");
-  if (islands.includes('vue') && !vue) throw new Error("islands: ['vue'] needs @rorix/vue-standards. Install it (npx @rorix/standards init does).");
+  if (islands.includes('react') && !react) throw new Error("islands: ['react'] needs the React ESLint plugins (eslint-plugin-react, eslint-plugin-react-hooks, eslint-plugin-jsx-a11y). Run npx @rorix/standards init --framework astro --island react.");
+  if (islands.includes('vue') && !vue) throw new Error("islands: ['vue'] needs the Vue ESLint plugins (eslint-plugin-vue, vue-eslint-parser, @vue/eslint-config-typescript). Run npx @rorix/standards init --framework astro --island vue.");
   const a11y = (astro.configs[o.strict ? 'jsx-a11y-strict' : 'jsx-a11y-recommended'])
     .map(c => ({ ...c, name: c.name ?? `astro/jsx-a11y-${o.strict ? 'strict' : 'recommended'}` }));
   const islandItems = [

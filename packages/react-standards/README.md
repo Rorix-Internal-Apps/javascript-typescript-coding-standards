@@ -1,8 +1,10 @@
-# @rorix/react-standards
+# React standards: `@rorix/standards/react`
+
+> Reference for the React config in [`@rorix/standards`](https://www.npmjs.com/package/@rorix/standards). This folder is its source; it isn't published on its own. Install `@rorix/standards` (`npx @rorix/standards init`).
 
 ESLint, TypeScript and formatting standards for React projects, built on eslint-plugin-react, react-hooks (React Compiler rules) and jsx-a11y. No Prettier.
 
-Extends [`@rorix/ts-js-standards`](https://www.npmjs.com/package/@rorix/ts-js-standards): everything there applies here too.
+Extends [`@rorix/standards/ts-js`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md): everything there applies here too.
 
 ## Quick start
 
@@ -17,7 +19,7 @@ npx @rorix/standards check
 
 ```js
 // eslint.config.mjs
-import { reactStandards } from '@rorix/react-standards';
+import { reactStandards } from '@rorix/standards/react';
 
 export default reactStandards();
 ```
@@ -26,7 +28,7 @@ export default reactStandards();
 
 | Area | Default |
 |---|---|
-| Base | Everything in `@rorix/ts-js-standards` |
+| Base | Everything in `@rorix/standards/ts-js` |
 | React | `eslint-plugin-react` `recommended` + `jsx-runtime` (no `import React` needed) |
 | Hooks | `eslint-plugin-react-hooks` `recommended`, including the React Compiler rules; `rules-of-hooks` is protected |
 | Accessibility | `eslint-plugin-jsx-a11y` `recommended` (`strict` with `strict: true`; off with `a11y: false`) |
@@ -35,7 +37,7 @@ export default reactStandards();
 | Globals | browser |
 | tsconfig | ts-js preset + `jsx: react-jsx`, DOM libs |
 
-The React plugins ship as dependencies of this package, not peers, like `eslint-config-next` does: eslint-plugin-react and jsx-a11y don't declare ESLint 10 yet, and npm refuses peers with that conflict. They work on ESLint 10; the React version is read from your `node_modules`, because the plugin's own `version: 'detect'` doesn't.
+eslint-plugin-react and jsx-a11y don't declare ESLint 10 yet, though they work with it, so on npm `init` installs them with `--legacy-peer-deps`. The React version is read from your `node_modules`, because the plugin's own `version: 'detect'` doesn't.
 
 ### Vite projects
 
@@ -43,7 +45,7 @@ Vite's `tsconfig.json` only references `tsconfig.app.json` and `tsconfig.node.js
 
 ## Options and overrides
 
-Same options as [`@rorix/ts-js-standards`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options), plus `a11y`:
+Same options as [`@rorix/standards/ts-js`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/blob/main/packages/ts-js-standards/README.md#options), plus `a11y`:
 
 ```js
 export default reactStandards(
@@ -56,7 +58,7 @@ export default reactStandards(
 
 ### How do I set up ESLint flat config for React with TypeScript?
 
-Use `reactStandards()` from `@rorix/react-standards`. It combines typescript-eslint's type-checked presets with the React, Hooks and accessibility plugins and formatting rules.
+Use `reactStandards()` from `@rorix/standards/react`. It combines typescript-eslint's type-checked presets with the React, Hooks and accessibility plugins and formatting rules.
 
 ## License
 

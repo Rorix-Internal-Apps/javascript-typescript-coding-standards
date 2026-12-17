@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { Injectable } from '@nestjs/common';
 import type { Linter } from 'eslint';
 import { importFromProject } from '../core/project-require.js';
-import { factoryName, packageName, type Project, type StepResult } from '../frameworks.js';
+import { factoryName, configModule, type Project, type StepResult } from '../frameworks.js';
 import { TemplateService } from '../templates/template.service.js';
 import { EslintRunnerService } from './eslint-runner.service.js';
 
@@ -94,7 +94,7 @@ export class OverrideReportService {
   private async load(project: Project) {
     const { cwd } = project;
     const { ESLint } = await this.eslint.load(cwd);
-    const std = await importFromProject<Record<string, unknown>>(cwd, packageName(project.framework));
+    const std = await importFromProject<Record<string, unknown>>(cwd, configModule(project.framework));
     const factory = std[factoryName(project.framework)] as (o: object) => Linter.Config[] | Promise<Linter.Config[]>;
     const protectedRules = new Set((std.protectedRules as string[] | undefined) ?? []);
     const options = { tsconfigRootDir: cwd, ...(project.islands?.length && { islands: project.islands }) };
@@ -153,7 +153,7 @@ export class OverrideReportService {
     return {
       name: 'Overrides',
       ok: !(strictProtected && protectedOff.length),
-      summary: `${String(diffs.length)} rule(s) differ from ${packageName(project.framework)} defaults`,
+      summary: `${String(diffs.length)} rule(s) differ from ${configModule(project.framework)} defaults`,
       details: lines.join('\n'),
     };
   }
