@@ -16,7 +16,8 @@
     "test": "pnpm -r --if-present test",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "release": "pnpm -r build && changeset publish"
   },
   "devDependencies": {
     "@changesets/changelog-github": "2.0.1",
