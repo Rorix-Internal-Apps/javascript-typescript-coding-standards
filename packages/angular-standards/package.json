@@ -1,6 +1,6 @@
 {
   "name": "@rorix/angular-standards",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "ESLint, TypeScript and formatting standards for Angular, built on angular-eslint (TypeScript and HTML templates) and Angular strict mode. No Prettier.",
   "keywords": [
     "eslint",
