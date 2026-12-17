@@ -1,5 +1,15 @@
 # @rorix/standards
 
+## 0.2.0
+
+### Minor Changes
+
+- [#4](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/pull/4) [`39f668c`](https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/commit/39f668cb2fdf8445a6c37b6d8fbad11b1649872a) Thanks [@ParthRorix](https://github.com/ParthRorix)! - One package for everything. `@rorix/standards` now contains every framework's config: import it from `@rorix/standards/<framework>` (for example `import { reactStandards } from '@rorix/standards/react'`) and extend `@rorix/standards/<framework>/tsconfig`. The separate `@rorix/<framework>-standards` packages are no longer published.
+  
+  `standards init` asks which technology the project uses (TypeScript / JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular or Astro, plus React/Vue islands for Astro) and installs only that technology's ESLint plugins and tools. Nothing is guessed from `package.json`; in CI, pass `--framework` (and `--island`). The other commands read the technology from your `eslint.config.*`.
+  
+  To move a project from `0.1.0`: run `npx @rorix/standards init --force`, then remove the old `@rorix/<framework>-standards` dev dependency.
+
 ## 0.1.0
 
 ### Minor Changes
