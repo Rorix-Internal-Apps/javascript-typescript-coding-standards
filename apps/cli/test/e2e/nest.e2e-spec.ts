@@ -17,8 +17,8 @@ describe('standards CLI on a `nest new` project', () => {
   it('doctor passes and points at the leftover oxlint script and Prettier config', () => {
     const { code, out } = runIn('doctor');
     expect(out).toMatch(/Tools\s+✔/);
-    expect(out).toMatch(/Scripts\s+! "lint" runs `oxlint/);
-    expect(out).toMatch(/Formatter\s+! found \.prettierrc/);
+    expect(out).toMatch(/Scripts\s+! The "lint" script runs `oxlint.*Fix: change it to "eslint \." in package\.json/);
+    expect(out).toMatch(/Formatter\s+! Prettier is still set up \(\.prettierrc\).*Fix: remove \.prettierrc\./);
     expect(code).toBe(0);
   });
 });

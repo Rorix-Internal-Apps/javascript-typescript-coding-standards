@@ -46,34 +46,34 @@ jobs:
           fail-on-severity: low
           allow-licenses: MIT, Apache-2.0, ISC, BSD-2-Clause, BSD-3-Clause, 0BSD, CC0-1.0
 
-  changeset:
-    name: Changeset present
-    # A pull request that changes a published package needs a changeset, so nobody has to remember the
-    # version bump. Skipped on the Version Packages PR, which consumes the changesets.
-    if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
+  version:
+    name: Version bumped
+    # Merging is the release (release.yml), so a pull request that changes what @rorix/standards publishes
+    # must bump its version with `pnpm bump`, which also applies the changeset (none may be left over).
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from packageManager)
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Changed packages have a changeset
+      - name: Version bumped when the published package changes
         env:
           BASE: ${{ github.base_ref }}
         run: |
-          if ! pnpm changeset status --since="origin/$BASE"; then
-            echo "::error::This PR changes a published package without a changeset. Run 'pnpm changeset' (or 'pnpm changeset --empty' when users aren't affected) and commit the file."
+          pending=$(find .changeset -name '*.md' ! -name README.md | sort | tr '\n' ' ')
+          if [ -n "$pending" ]; then
+            echo "::error::Unapplied changeset(s): $pending. Run 'pnpm changeset version' (or use 'pnpm bump') and commit the result."
             exit 1
           fi
-          # packages/* are internal (private) but bundled into @rorix/standards, which changesets can't see.
-          if git diff --quiet "origin/$BASE...HEAD" -- packages/ || ! git diff --quiet --diff-filter=A "origin/$BASE...HEAD" -- .changeset/; then exit 0; fi
-          echo "::error::This PR changes packages/, which is bundled into @rorix/standards, without a changeset. Run 'pnpm changeset' and pick @rorix/standards (or 'pnpm changeset --empty' when users aren't affected)."
+          # What ends up in the published package: the CLI and the configs it bundles (tests excluded).
+          changed=$(git diff --name-only "origin/$BASE...HEAD" -- apps/cli/src apps/cli/scripts apps/cli/package.json apps/cli/tsup.config.ts apps/cli/tsconfig.build.json 'packages/*/src' 'packages/*/package.json' 'packages/*/tsconfig' 'packages/*/vscode' 'packages/*/vscode-overrides' 'packages/*/editorconfig' scripts/layer-files.mjs ':!*.spec.ts')
+          [ -z "$changed" ] && exit 0
+          version() { node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version"; }
+          before=$(git show "origin/$BASE:apps/cli/package.json" | version)
+          after=$(version < apps/cli/package.json)
+          if [ "$before" != "$after" ]; then echo "@rorix/standards $before → $after"; exit 0; fi
+          echo "::error::This PR changes the published package (e.g. $(echo "$changed" | head -1)) but keeps version $before. Run 'pnpm bump', choose patch/minor/major, and commit the result."
           exit 1
 
   dco:

@@ -7,6 +7,8 @@ const fail = (e: Error & { code?: string; exitCode?: number }): void => {
   // Commander already printed its own messages (help, version, unknown option).
   if (e.code?.startsWith('commander.')) process.exit(e.exitCode ?? 1);
   console.error(`✖ ${e.message}`);
+  // Every message we write ends with a fix; anything else came from a tool, so point at the setup check.
+  if (!e.message.includes('Fix:')) console.error('  Fix: run `npx @rorix/standards doctor` to check the setup, then try again.');
   process.exit(1);
 };
 

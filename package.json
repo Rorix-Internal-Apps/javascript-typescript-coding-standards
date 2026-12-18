@@ -15,12 +15,11 @@
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
     "changeset": "changeset",
-    "version-packages": "changeset version",
     "lint:fix": "eslint . --fix",
-    "release": "pnpm -r build && changeset publish"
+    "release": "pnpm -r build && changeset publish",
+    "bump": "changeset && changeset version"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "2.0.1",
     "@changesets/cli": "3.1.0",
     "@rorix/ts-js-standards": "workspace:*",
     "@types/node": "24.19.4",
