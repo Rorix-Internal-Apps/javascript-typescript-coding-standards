@@ -41,9 +41,9 @@ export class FrameworkDetectorService {
 
   /** The project to work on. `framework` (from `init`'s question or `--framework`) wins over the ESLint config. */
   detect(cwd: string, overrides: { framework?: Framework; islands?: Island[]; pm?: PackageManager } = {}): Project {
-    if (!this.fs.readJson<PackageJson>(join(cwd, 'package.json'))) throw new Error(`No package.json in ${cwd}. Run this inside a JavaScript/TypeScript project.`);
+    if (!this.fs.readJson<PackageJson>(join(cwd, 'package.json'))) throw new Error(`There's no package.json in ${cwd}, so this isn't a JavaScript/TypeScript project folder. Fix: run the command inside your project's folder.`);
     const found = overrides.framework ? { framework: overrides.framework, islands: overrides.islands ?? [] } : this.configured(cwd);
-    if (!found) throw new Error(`${cwd} isn't set up with ${PACKAGE} yet (no eslint.config.* importing ${PACKAGE}/<framework>). Run \`npx @rorix/standards init\` first.`);
+    if (!found) throw new Error(`This project isn't set up with ${PACKAGE} yet: no eslint.config file uses it (${cwd}). Fix: run \`npx @rorix/standards init\` first.`);
     const islands = found.framework === 'astro' ? found.islands : [];
     return { cwd, framework: found.framework, islands, pm: overrides.pm ?? this.pms.detect(cwd) };
   }

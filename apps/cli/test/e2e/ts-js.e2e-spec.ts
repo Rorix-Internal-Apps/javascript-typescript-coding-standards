@@ -34,7 +34,8 @@ describe('npx @rorix/standards init without a terminal', () => {
 
   it('asks for --framework instead of guessing from package.json', () => {
     const { code, out } = run('init', '--no-install');
-    expect(out).toContain('pass --framework <ts-js|node|nest|react|next|vue|nuxt|angular|astro>');
+    expect(out).toContain("Can't ask which technology this project uses");
+    expect(out).toContain('Fix: add --framework, e.g. `npx @rorix/standards init --framework react` (choices: ts-js, node, nest, react, next, vue, nuxt, angular, astro).');
     expect(code).toBe(1);
   });
 });

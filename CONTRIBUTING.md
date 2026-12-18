@@ -24,9 +24,15 @@ git commit -s -m "feat(react): add jsx-a11y recommended"
 
 This adds `Signed-off-by: Your Name <you@example.com>`. You keep the copyright of your changes; Rorix holds the copyright of the project as a whole.
 
-## Changesets
+## Versions
 
-If your change touches a published package, run `pnpm changeset`: pick the packages, choose `patch` (fix), `minor` (new feature or rule) or `major` (breaking change), and describe the change for users. Changesets calculates the new versions and writes the changelogs; never edit a `version` field by hand. Only `@rorix/standards` is published: a change under `packages/` (the internal configs it bundles) also needs a changeset for `@rorix/standards`. CI fails a pull request that changes a package without a changeset. For changes users never see (tests, internal refactors), add an empty one with `pnpm changeset --empty`.
+Merging a pull request is the release: when it changes what `@rorix/standards` publishes (the CLI or a config under `packages/`), bump the version in the same pull request:
+
+```sh
+pnpm bump
+```
+
+It asks for `patch` (fix), `minor` (new feature or rule) or `major` (breaking change) and one line for users, then writes the new version into `apps/cli/package.json` and the entry into `apps/cli/CHANGELOG.md`. Commit both. Never edit the `version` field by hand. Changes users never see (tests, docs, CI) need no bump. CI fails a pull request that changes the package without a new version, or that leaves an unapplied `.changeset/*.md` file.
 
 Maintainers release through CI (see [RELEASING.md](./RELEASING.md)), never from a laptop.
 

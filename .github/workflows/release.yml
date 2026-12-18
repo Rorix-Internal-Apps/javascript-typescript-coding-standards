@@ -1,9 +1,9 @@
 name: Release
 
-# Changesets flow (see RELEASING.md):
-# 1. Pushes to main with changesets → open or update the "Version Packages" PR.
-# 2. Merging that PR (no changesets left) → publish every version that isn't on npm yet, with provenance,
-#    authenticated by npm Trusted Publishing (OIDC); then tag the release and create GitHub releases.
+# Every pull request that changes @rorix/standards bumps its version itself (`pnpm bump`, see CONTRIBUTING.md),
+# so merging it is the release: this publishes every version that isn't on npm yet, with provenance,
+# authenticated by npm Trusted Publishing (OIDC), then tags it and creates the GitHub release.
+# A push whose version is already on npm (docs, tests) publishes nothing.
 on:
   push:
     branches: [main]
@@ -16,14 +16,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Version or publish
+  publish:
+    name: Publish
     runs-on: ubuntu-latest
     # Deployable from main only (RELEASING.md); npm's trusted publisher accepts only this workflow + environment.
     environment: npm-release
     permissions:
-      contents: write # version commit, git tags, GitHub releases
-      pull-requests: write # Version Packages PR
+      contents: write # git tags, GitHub releases
       id-token: write # npm Trusted Publishing (OIDC) and provenance
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,18 +33,10 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile --ignore-scripts
-      - name: Open the Version Packages PR, or publish
+      # With no pending changesets (CI rejects them on pull requests), this action only publishes.
+      - name: Publish new versions, tag them and create GitHub releases
         uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
-          version-script: pnpm version-packages
           publish-script: pnpm release
-          pr-title: Version Packages
-          # Signed off, so the DCO check passes on the Version Packages PR.
-          commit-message: "chore: version packages\n\nSigned-off-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
         env:
-          # For @changesets/changelog-github, which links PRs and authors in the changelogs.
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PNPM_CONFIG_PROVENANCE: 'true'
-          # Empty except for the very first release (RELEASING.md section 3): pnpm tries Trusted Publishing (OIDC)
-          # first and only falls back to this short-lived token for packages that don't exist on npm yet.
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_FIRST_RELEASE_TOKEN }}
