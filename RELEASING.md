@@ -4,11 +4,10 @@ Maintainer checklist for the release pipeline. Releases are only ever done throu
 
 How a release works:
 
-1. Every change to a published package comes with a changeset (`pnpm changeset`).
-2. Pushes to `main` make the **Version Packages** pull request: versions bumped, changelogs written.
-3. **Merging it publishes.** The same workflow builds and publishes every version that isn't on npm yet (`changeset publish`), with provenance, authenticated by npm Trusted Publishing (OIDC), then creates the git tags and GitHub releases. No npm token exists anywhere.
+1. A pull request that changes `@rorix/standards` bumps its version itself with `pnpm bump` (CONTRIBUTING.md): new version in `apps/cli/package.json`, entry in `apps/cli/CHANGELOG.md`.
+2. **Merging it publishes.** On every push to `main`, `release.yml` builds and publishes each version that isn't on npm yet (`changeset publish`), with provenance, authenticated by npm Trusted Publishing (OIDC), then creates the git tag and the GitHub release. No bot pull request, no bot commit, no npm token.
 
-Merging the Version Packages PR is the release decision, so branch protection on `main` is what guards publishing: keep it on, with no bypass.
+Merging is the release decision, so branch protection on `main` is what guards publishing: keep it on, with no bypass.
 
 ## 1. GitHub repository (once)
 
@@ -22,10 +21,10 @@ Merging the Version Packages PR is the release decision, so branch protection on
   ```
 
 - [ ] **Social preview:** Settings → General → Social preview → upload `.github/assets/social-preview.png` (1280×640).
-- [ ] **Branch protection on `main`:** require a pull request with 1 approving review and review from Code Owners; require status checks `Build, lint, typecheck, test`, `Dependency review + license check`, `Changeset present` and `DCO sign-off`; block force pushes and deletions; tick **Do not allow bypassing the above settings**, so administrators can't push to `main` directly either (a direct push skips every pull request check). GitHub only lets you pick a status check after it has run once, and three of them run only on pull requests: run CI on a pull request first (the Version Packages PR, closed and reopened).
+- [ ] **Branch protection on `main`:** require a pull request with 1 approving review and review from Code Owners; require status checks `Build, lint, typecheck, test`, `Dependency review + license check`, `Version bumped` and `DCO sign-off`; block force pushes and deletions; tick **Do not allow bypassing the above settings**, so administrators can't push to `main` directly either (a direct push skips every pull request check). GitHub only lets you pick a status check after it has run once, and three of them run only on pull requests: open any pull request first so they run.
 - [ ] **CODEOWNERS team:** create `@Rorix-Internal-Apps/maintainers` (Write or Maintain) and add the maintainers.
 - [ ] **Actions:**
-  - Settings → Actions → General: workflow permissions **read repository contents**, and tick **Allow GitHub Actions to create and approve pull requests** (the Version Packages PR needs it).
+  - Settings → Actions → General: workflow permissions **read repository contents**. "Allow GitHub Actions to create and approve pull requests" can stay off: no workflow opens pull requests.
   - Fork pull request workflows: **Require approval for first-time contributors**.
 - [ ] **Environment `npm-release`:** Settings → Environments → New environment (a job that names a missing environment creates it without any protection):
   - Required reviewers: none, so merging publishes. Add some if you ever want a second approval before each publish.
@@ -35,8 +34,6 @@ Merging the Version Packages PR is the release decision, so branch protection on
   - Dependabot alerts and malware alerts on. Dependabot security updates and version updates off: Renovate opens those pull requests (install the Renovate GitHub app for this repo).
   - Secret scanning with push protection; private vulnerability reporting (public repos only).
   - CodeQL analysis → Set up → **Default** (JavaScript/TypeScript and GitHub Actions). After its first run, add the `CodeQL` check to the required status checks.
-
-The Version Packages PR is opened with the workflow's `GITHUB_TOKEN`, and GitHub doesn't start other workflows for such PRs. So the required checks don't run on it by themselves: close and reopen the PR (as a maintainer) to start them. Use a GitHub App token in `release.yml` if this becomes a chore.
 
 ## 2. npm organization (once)
 
@@ -81,8 +78,8 @@ npm logout
 
 ## 4. Every later release
 
-1. Merge pull requests that carry changesets. The Version Packages PR updates itself.
-2. Review and merge the Version Packages PR (close and reopen it first so CI runs). That publishes the new versions and creates the GitHub releases.
+1. In the pull request, run `pnpm bump` and commit the new version and changelog entry.
+2. Review and merge it. That publishes the version and creates its GitHub release; check **Actions → Release**.
 
 ## 5. Check the setup
 

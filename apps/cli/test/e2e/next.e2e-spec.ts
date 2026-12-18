@@ -8,7 +8,7 @@ describe('standards CLI on a create-next-app project', () => {
     const { code, out } = runIn('init', '--yes', ...packageArgs('next'));
     expect(code).toBe(0);
     const actions = out.slice(out.lastIndexOf('Action needed:'));
-    expect(actions).toContain("! eslint.config.mjs doesn't use @rorix/standards/next. Run `standards init --force`");
+    expect(actions).toContain("! eslint.config.mjs doesn't use @rorix/standards/next, so the standards aren't applied yet. Fix: run `npx @rorix/standards init --force`");
   });
 
   it('init --yes --force --fix replaces the Next ESLint config, and check passes', () => {

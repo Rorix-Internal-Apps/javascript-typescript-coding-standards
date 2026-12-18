@@ -17,6 +17,6 @@ export function resolveFromProject(cwd: string, specifier: string): string | und
 
 export async function importFromProject<T>(cwd: string, specifier: string): Promise<T> {
   const path = resolveFromProject(cwd, specifier);
-  if (!path) throw new Error(`Cannot find "${specifier}" in ${cwd}. Run \`standards init\` or install it.`);
+  if (!path) throw new Error(`"${specifier}" isn't installed in this project (${cwd}). Fix: run \`npx @rorix/standards init\`.`);
   return (await import(pathToFileURL(path).href)) as T;
 }

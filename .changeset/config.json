@@ -1,11 +1,6 @@
 {
   "$schema": "https://unpkg.com/@changesets/config@3/schema.json",
-  "changelog": [
-    "@changesets/changelog-github",
-    {
-      "repo": "Rorix-Internal-Apps/javascript-typescript-coding-standards"
-    }
-  ],
+  "changelog": "@changesets/cli/changelog",
   "commit": false,
   "fixed": [],
   "linked": [],

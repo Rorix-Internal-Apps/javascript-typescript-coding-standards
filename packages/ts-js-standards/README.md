@@ -22,7 +22,7 @@ npx @rorix/standards init
 | TypeScript | typescript-eslint `recommendedTypeChecked` + `stylisticTypeChecked` (`strictTypeChecked` with `strict: true`; non-type-checked variants with `typeChecked: false`) |
 | Type info | `parserOptions.projectService: true`; plain `.js/.mjs/.cjs` files are linted without type info |
 | Disable comments | `@eslint-community/eslint-comments` `recommended` + `require-description` (every `eslint-disable` needs `-- reason`) |
-| Security | `no-eval`, `no-new-func`, `no-implied-eval` (protected: `standards check` warns if you turn them off) |
+| Security | `no-eval`, `no-new-func`, `no-implied-eval` (protected: `npx @rorix/standards check` warns if you turn them off) |
 | Formatting | ESLint Stylistic `customize()`: 2 spaces, single quotes, semicolons |
 | Markdown | `@eslint/markdown` `recommended` (GFM) + `no-duplicate-headings` |
 | YAML | `eslint-plugin-yml` `standard` (formatting included, same quotes and indent as code) + `.yml` extension |

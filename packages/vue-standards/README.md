@@ -34,7 +34,7 @@ export default vueStandards();
 | Formatting | ESLint Stylistic in `<script>`; `vue/html-indent` uses the same indent in `<template>` |
 | `no-undef` | Off in `.vue` (vue-tsc checks names, and it understands auto-imports) |
 | tsconfig | ts-js preset + `@vue/tsconfig/tsconfig.dom.json` |
-| Type check | `standards check` runs `vue-tsc --build` (create-vue's solution-style tsconfig) or `vue-tsc --noEmit` |
+| Type check | `npx @rorix/standards check` runs `vue-tsc --build` (create-vue's solution-style tsconfig) or `vue-tsc --noEmit` |
 | VS Code | `vue` added to `eslint.validate`; `Vue.volar` recommended |
 
 create-vue's `tsconfig.app.json` already extends `@vue/tsconfig`; `init` keeps it and tells you how to add the preset.

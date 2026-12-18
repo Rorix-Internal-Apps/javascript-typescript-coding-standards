@@ -1,6 +1,6 @@
 {
   "name": "@rorix/standards",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "ESLint, TypeScript and formatting standards for TypeScript/JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular and Astro, in one package with a CLI that installs only what your project uses. No Prettier.",
   "keywords": [
     "eslint",
@@ -80,7 +80,7 @@
     "@vue/tsconfig": "^0.9.0",
     "angular-eslint": "^22.8.0",
     "astro": ">=6.0.0",
-    "eslint": "^10.0.0",
+    "eslint": "^10.1.0",
     "eslint-config-next": ">=16.0.0",
     "eslint-plugin-astro": "~3.2.3",
     "eslint-plugin-jsx-a11y": "^6.10.0",

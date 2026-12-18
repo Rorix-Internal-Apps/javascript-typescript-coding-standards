@@ -51,7 +51,7 @@ export class DoctorCommand extends CommandRunner {
   private async baselineCommitted(project: Project): Promise<StepResult[]> {
     if (!this.fs.exists(join(project.cwd, SUPPRESSIONS_FILE))) return [];
     const { code } = await this.process.run('git', ['ls-files', '--error-unmatch', SUPPRESSIONS_FILE], { cwd: project.cwd, quiet: true }).catch(() => ({ code: 1 }));
-    return [{ name: 'Baseline', ok: code === 0, warn: true, summary: code === 0 ? `${SUPPRESSIONS_FILE} is committed` : `${SUPPRESSIONS_FILE} is not tracked by git: commit it, or CI won't apply the baseline` }];
+    return [{ name: 'Baseline', ok: code === 0, warn: true, summary: code === 0 ? `${SUPPRESSIONS_FILE} is committed` : `${SUPPRESSIONS_FILE} isn't committed, so CI won't know which existing errors you accepted. Fix: commit ${SUPPRESSIONS_FILE}.` }];
   }
 
   checks(project: Project): StepResult[] {
@@ -59,43 +59,43 @@ export class DoctorCommand extends CommandRunner {
     const name = configModule(project.framework);
     const pkg = installed(this.fs, cwd, PACKAGE);
     const results: StepResult[] = [
-      { name: 'Node', ok: satisfies(process.version, NODE_RANGE), summary: `${process.version} (needs ${NODE_RANGE})` },
-      { name: 'Package', ok: !!pkg, summary: pkg ? `${PACKAGE}@${pkg.version} (${FRAMEWORK_LABELS[project.framework]})` : `${PACKAGE} is not installed (run standards init)` },
+      { name: 'Node', ok: satisfies(process.version, NODE_RANGE), summary: satisfies(process.version, NODE_RANGE) ? `${process.version} (needs ${NODE_RANGE})` : `Node.js ${process.version} is too old for these standards (needs ${NODE_RANGE}). Fix: install a newer Node.js from nodejs.org.` },
+      { name: 'Package', ok: !!pkg, summary: pkg ? `${PACKAGE}@${pkg.version} (${FRAMEWORK_LABELS[project.framework]})` : `${PACKAGE} isn't installed in this project. Fix: run \`npx @rorix/standards init\`.` },
     ];
     if (!pkg) return results;
 
     const peerProblems = Object.entries(projectTools(this.fs, project)).flatMap(([peer, range]) => {
       const version = installed(this.fs, cwd, peer)?.version;
-      if (!version) return [`${peer} missing (needs ${range})`];
-      return satisfies(version, range) ? [] : [`${peer}@${version} (needs ${range})`];
+      if (!version) return [`${peer} is missing`];
+      return satisfies(version, range) ? [] : [`${peer} ${version} is the wrong version (needs ${range})`];
     });
-    results.push({ name: 'Tools', ok: !peerProblems.length, summary: peerProblems.length ? peerProblems.join('; ') : 'all installed and in range' });
+    results.push({ name: 'Tools', ok: !peerProblems.length, summary: peerProblems.length ? `${peerProblems.join('; ')}. Fix: run \`npx @rorix/standards init\` to install the right versions.` : 'all installed and in range' });
 
     const eslintFile = this.templates.findEslintConfig(cwd);
     const usesPackage = !!eslintFile && !!this.fs.readText(join(cwd, eslintFile))?.includes(name);
-    results.push({ name: 'ESLint', ok: usesPackage, summary: !eslintFile ? 'no eslint.config.* found' : usesPackage ? `${eslintFile} uses ${name}` : `${eslintFile} doesn't import ${name}` });
+    results.push({ name: 'ESLint', ok: usesPackage, summary: !eslintFile ? `No ESLint config file (eslint.config.mjs). Fix: run \`npx @rorix/standards init\`.` : usesPackage ? `${eslintFile} uses ${name}` : `${eslintFile} doesn't use ${name}, so the standards aren't applied. Fix: run \`npx @rorix/standards init --force\` (it shows the change and asks first).` });
 
     if (project.framework === 'nuxt') {
       const nuxtConfig = ['nuxt.config.ts', 'nuxt.config.js', 'nuxt.config.mjs'].map(f => this.fs.readText(join(cwd, f))).find(Boolean) ?? '';
       const hasModule = nuxtConfig.includes('@nuxt/eslint');
-      results.push({ name: 'Nuxt ESLint', ok: hasModule, warn: true, summary: hasModule ? '@nuxt/eslint module enabled' : 'add the @nuxt/eslint module (npx nuxi module add eslint) so the config knows your app dirs and auto-imports; until then the CI fallback is used' });
+      results.push({ name: 'Nuxt ESLint', ok: hasModule, warn: true, summary: hasModule ? '@nuxt/eslint module enabled' : 'The @nuxt/eslint module isn\'t enabled, so ESLint can\'t see your app folders and auto-imports (a simpler fallback is used). Fix: run `npx nuxi module add eslint`.' });
     }
     else {
       // Solution-style tsconfigs (Vite, create-vue) put `extends` in the referenced app config.
       const files = ['tsconfig.json', ...this.templates.solutionReferences(cwd)];
       const extendsPreset = files.some(f => JSON.stringify(this.fs.readJson<{ extends?: unknown }>(join(cwd, f))?.extends ?? '').includes(name));
       const exists = this.fs.exists(join(cwd, 'tsconfig.json'));
-      results.push({ name: 'tsconfig', ok: extendsPreset, warn: true, summary: !exists ? 'no tsconfig.json' : extendsPreset ? `extends ${name}/tsconfig` : `doesn't extend ${name}/tsconfig` });
+      results.push({ name: 'tsconfig', ok: extendsPreset, warn: true, summary: !exists ? `No tsconfig.json. Fix: run \`npx @rorix/standards init\`.` : extendsPreset ? `extends ${name}/tsconfig` : `tsconfig.json doesn't use the standards' TypeScript settings. Fix: add "${name}/tsconfig" to its "extends".` });
     }
 
     const missingTools = this.typecheck.commands(project).filter(c => !binPath(this.fs, cwd, c.bin)).map(c => c.bin);
     const tools = this.typecheck.commands(project).map(c => c.label).join(', ') || 'none (no tsconfig.json)';
-    results.push({ name: 'Type check', ok: !missingTools.length, summary: missingTools.length ? `${[...new Set(missingTools)].join(', ')} not installed (run standards init)` : tools });
+    results.push({ name: 'Type check', ok: !missingTools.length, summary: missingTools.length ? `${[...new Set(missingTools)].join(', ')} isn't installed, so type errors can't be checked. Fix: run \`npx @rorix/standards init\`.` : tools });
 
     // A workspace package uses the root's .editorconfig and .vscode/.
     const shared = [cwd, this.hardening.root(cwd)];
     const editorconfig = shared.some(dir => this.fs.exists(join(dir, '.editorconfig')));
-    results.push({ name: 'EditorConfig', ok: editorconfig, warn: true, summary: editorconfig ? '.editorconfig present' : '.editorconfig missing' });
+    results.push({ name: 'EditorConfig', ok: editorconfig, warn: true, summary: editorconfig ? '.editorconfig present' : `.editorconfig is missing, so editors may use different indentation and line endings. Fix: run \`npx @rorix/standards init\`.` });
 
     const settings = shared.map(dir => this.fs.readText(join(dir, '.vscode', 'settings.json'))).find(text => text !== undefined);
     const overridden = settings === undefined ? [] : this.vscode.overridden(settings, this.templates.vscodeDefaults(project, 'settings.json'));
@@ -103,7 +103,7 @@ export class DoctorCommand extends CommandRunner {
       name: 'VS Code',
       ok: settings !== undefined,
       warn: true,
-      summary: settings === undefined ? '.vscode/settings.json missing' : `settings present, ${String(overridden.length)} package default(s) overridden`,
+      summary: settings === undefined ? `.vscode/settings.json is missing, so VS Code won't format and fix on save. Fix: run \`npx @rorix/standards init\`.` : `settings present, ${String(overridden.length)} package default(s) overridden`,
       details: overridden.length ? overridden.map(k => `  ~ ${k}`).join('\n') : undefined,
     });
 
@@ -112,16 +112,16 @@ export class DoctorCommand extends CommandRunner {
       name: 'Hardening',
       ok: !!hardening && !hardening.missing.length,
       warn: true,
-      summary: !hardening ? `not available for ${project.pm}` : hardening.missing.length ? `${hardening.file} is missing: ${hardening.missing.map(m => m.split(/[:=]/)[0]).join(', ')}` : `${hardening.file} has the supply-chain settings`,
+      summary: !hardening ? `not available for ${project.pm} (only pnpm and npm)` : hardening.missing.length ? `${hardening.file} is missing the safety settings that hold back brand-new package versions (${hardening.missing.map(m => m.split(/[:=]/)[0]).join(', ')}). Fix: run \`npx @rorix/standards init\`.` : `${hardening.file} has the supply-chain settings`,
     });
 
     const manifest = this.fs.readJson<{ scripts?: Record<string, string>; devDependencies?: Record<string, string>; dependencies?: Record<string, string> }>(join(cwd, 'package.json'));
     const lint = manifest?.scripts?.lint;
     const runsEslint = lintRunsEslint(manifest?.scripts);
-    results.push({ name: 'Scripts', ok: runsEslint, warn: true, summary: !lint ? 'no "lint" script' : runsEslint ? `lint: ${lint}` : `"lint" runs \`${lint}\`, not ESLint` });
+    results.push({ name: 'Scripts', ok: runsEslint, warn: true, summary: !lint ? 'No "lint" script. Fix: add "lint": "eslint ." to the scripts in package.json.' : runsEslint ? `lint: ${lint}` : `The "lint" script runs \`${lint}\`, not ESLint, so \`npm run lint\` skips the standards. Fix: change it to "eslint ." in package.json.` });
 
     const prettier = PRETTIER_FILES.find(f => this.fs.exists(join(cwd, f))) ?? (['prettier'].find(d => d in { ...manifest?.dependencies, ...manifest?.devDependencies }));
-    results.push({ name: 'Formatter', ok: !prettier, warn: true, summary: prettier ? `found ${prettier}: formatting comes from ESLint Stylistic, so remove Prettier to avoid two formatters` : 'ESLint Stylistic only (no Prettier)' });
+    results.push({ name: 'Formatter', ok: !prettier, warn: true, summary: prettier ? `Prettier is still set up (${prettier}). ESLint formats your code now, and two formatters undo each other's changes. Fix: remove ${prettier === 'prettier' ? 'the "prettier" dependency' : prettier}.` : 'ESLint Stylistic only (no Prettier)' });
     return results;
   }
 }

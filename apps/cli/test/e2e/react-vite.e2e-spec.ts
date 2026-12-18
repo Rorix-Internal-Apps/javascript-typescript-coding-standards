@@ -10,11 +10,11 @@ describe('standards CLI on a Vite React project', () => {
   it('init --yes --fix sets up TypeScript 6, extends tsconfig.app.json, and check passes', () => {
     const init = runIn('init', '--yes', '--fix', ...packageArgs('react'));
     expect(init.out).toContain('Framework: react → @rorix/standards/react');
-    expect(init.out).toMatch(/typescript 7\.\d+\.\d+ is newer than the standards support/);
+    expect(init.out).toMatch(/typescript 7\.\d+\.\d+ is newer than these standards support/);
     // Repeated after the install output, so it isn't lost.
     const actions = init.out.slice(init.out.lastIndexOf('Action needed:'));
-    expect(actions).toMatch(/! typescript 7\.\d+\.\d+ is newer than the standards support/);
-    expect(actions).toContain('! Your "lint" script runs `oxlint`, not ESLint.');
+    expect(actions).toMatch(/! typescript 7\.\d+\.\d+ is newer than these standards support/);
+    expect(actions).toContain('! The "lint" script runs `oxlint`, not ESLint, so `npm run lint` skips the standards. Fix: change it to "eslint ." in package.json.');
     expect(init.out).toContain('updated ./tsconfig.app.json');
     expect(init.code).toBe(0);
     const check = runIn('check');

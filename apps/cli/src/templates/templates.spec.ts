@@ -82,7 +82,7 @@ describe('templates', () => {
   it('never replaces a tsconfig that already extends something, even with --force', async () => {
     const original = '{ "extends": "@tsconfig/strictest", "compilerOptions": { "outDir": "dist" } }';
     const { service, fs } = await templates({ 'tsconfig.json': original });
-    expect(await service.tsconfig(project, { force: true, yes: true })).toMatch(/^kept tsconfig.json \(already extends "@tsconfig\/strictest"/);
+    expect(await service.tsconfig(project, { force: true, yes: true })).toMatch(/^kept tsconfig.json: it already extends "@tsconfig\/strictest"\. Fix: add "@rorix\/standards\/ts-js\/tsconfig" to its "extends"/);
     expect(fs.files.get('/project/tsconfig.json')).toBe(original);
   });
 

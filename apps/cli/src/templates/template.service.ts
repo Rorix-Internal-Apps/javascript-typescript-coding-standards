@@ -5,7 +5,7 @@ import { FsService } from '../core/fs.service.js';
 import { LoggerService } from '../core/logger.service.js';
 import { resolveFromProject } from '../core/project-require.js';
 import { PromptService } from '../core/prompt.service.js';
-import { factoryName, type Framework, type Island, configModule, type Project } from '../frameworks.js';
+import { configModule, factoryName, type Framework, type Island, PACKAGE, type Project } from '../frameworks.js';
 import { VscodeSettingsService } from './vscode-settings.service.js';
 
 export const ESLINT_CONFIG_FILES = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts', 'eslint.config.mts', 'eslint.config.cts'];
@@ -54,7 +54,7 @@ export class TemplateService {
       return `created ${file}`;
     }
     if (current === content) return `kept ${file} (already up to date)`;
-    if (!opts.force) return `kept ${file} (exists; use --force to replace)`;
+    if (!opts.force) return `kept ${file} (it already exists; add --force to replace it)`;
     this.log.info(`\n${file}:\n${lineDiff(current, content)}\n`);
     if (!(await this.prompt.confirm(`Replace ${file}?`, opts.yes))) return `kept ${file}`;
     this.fs.writeText(path, content);
@@ -81,7 +81,7 @@ export class TemplateService {
     if (text === undefined) return undefined;
     const current = this.fs.readJson<{ extends?: unknown }>(path)?.extends;
     if (current !== undefined) {
-      return JSON.stringify(current).includes(preset) ? `kept ${file} (already extends ${preset})` : `kept ${file} (already extends ${JSON.stringify(current)}; add "${preset}" to use the preset)`;
+      return JSON.stringify(current).includes(preset) ? `kept ${file} (already extends ${preset})` : `kept ${file}: it already extends ${JSON.stringify(current)}. Fix: add "${preset}" to its "extends" to use the standards' TypeScript settings.`;
     }
     this.fs.writeText(path, applyEdits(text, modify(text, ['extends'], preset, { ...JSON_FORMAT, getInsertionIndex: () => 0 })));
     return `updated ${file} (extends ${preset})`;
@@ -103,7 +103,7 @@ export class TemplateService {
       const app = references.filter(r => /(^|[./])app\.json$|app\/tsconfig\.json$/.test(r));
       const done = app.map(r => this.addExtends(project.cwd, r, preset)).filter(Boolean);
       if (done.length) return done.join(', ');
-      return `kept tsconfig.json (it only references ${references.join(', ')}; add "extends": "${preset}" to the one for your source code)`;
+      return `kept tsconfig.json: it only points to ${references.join(', ')}. Fix: add "extends": "${preset}" to the one for your source code.`;
     }
     return this.addExtends(project.cwd, 'tsconfig.json', preset)
       ?? this.write(project.cwd, 'tsconfig.json', `${JSON.stringify({ extends: preset }, null, 2)}\n`, opts);
@@ -112,7 +112,7 @@ export class TemplateService {
   private packageFile(project: Project, file: string): string {
     const path = resolveFromProject(project.cwd, `${configModule(project.framework)}/${file}`);
     const text = path && this.fs.readText(path);
-    if (!text) throw new Error(`${configModule(project.framework)} is not installed (missing ${file}).`);
+    if (!text) throw new Error(`${PACKAGE} isn't installed in this project, so its ${file} can't be copied. Fix: run \`npx @rorix/standards init\` (without --no-install).`);
     return text;
   }
 
@@ -137,7 +137,7 @@ export class TemplateService {
     });
   }
 
-  /** Adds lint/lint:fix/typecheck scripts that don't exist yet. `typecheck`: the command(s) `standards check` runs. */
+  /** Adds lint/lint:fix/typecheck scripts that don't exist yet. `typecheck`: the command(s) `npx @rorix/standards check` runs. */
   scripts(project: Project, typecheck = 'tsc --noEmit'): string {
     const path = join(project.cwd, 'package.json');
     let text = this.fs.readText(path) ?? '{}';

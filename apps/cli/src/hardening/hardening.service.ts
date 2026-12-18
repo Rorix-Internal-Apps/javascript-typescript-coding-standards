@@ -57,7 +57,7 @@ export class HardeningService {
   /** Appends missing top-level settings; never changes existing ones. */
   apply(project: Project): string {
     const result = this.missing(project);
-    if (!result) return `no install hardening available for ${project.pm} yet (pnpm and npm are supported)`;
+    if (!result) return `no install hardening for ${project.pm} yet (only pnpm and npm), so brand-new package versions aren't held back for 7 days`;
     if (!result.missing.length) return `kept ${result.file} (hardening already present)`;
     const { path } = result;
     const current = this.fs.readText(path) ?? '';

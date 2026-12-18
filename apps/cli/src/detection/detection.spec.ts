@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { describe, expect, it } from 'vitest';
 import { FsService } from '../core/fs.service.js';
-import { lintRunsEslint } from '../frameworks.js';
+import { lintRunsEslint, missingMainPackage } from '../frameworks.js';
 import { memoryFs } from '../testing.js';
 import { configuredFramework, FrameworkDetectorService } from './framework-detector.service.js';
 import { PackageManagerService } from './package-manager.service.js';
@@ -28,7 +28,7 @@ describe('framework from the ESLint config', () => {
   it('never guesses from package.json dependencies', async () => {
     for (const body of ["import next from 'eslint-config-next';", "import x from '@rorix/standards/unknown';"]) {
       const d = await detector(config(body));
-      expect(() => d.detect('/project')).toThrow(/Run `standards init` first/);
+      expect(() => d.detect('/project')).toThrow(/isn't set up with @rorix\/standards yet.*Fix: run `npx @rorix\/standards init` first/);
     }
     await expect(detector({ 'package.json': pkg({ react: '1' }) }).then(d => d.detect('/project'))).rejects.toThrow(/isn't set up/);
   });
@@ -43,7 +43,24 @@ describe('framework from the ESLint config', () => {
 
   it('fails without package.json', async () => {
     const d = await detector({});
-    expect(() => d.detect('/project', { framework: 'ts-js' })).toThrow(/No package.json/);
+    expect(() => d.detect('/project', { framework: 'ts-js' })).toThrow(/There's no package.json in \/project.*Fix: run the command inside your project's folder/);
+  });
+});
+
+describe('main package of the chosen technology', () => {
+  const nestApp = { dependencies: { '@nestjs/core': '12.0.0' }, devDependencies: { typescript: '6.0.0' } };
+
+  it('names the package a wrong choice is missing', () => {
+    expect(missingMainPackage(nestApp, 'next')).toBe('next');
+    expect(missingMainPackage(nestApp, 'angular')).toBe('@angular/core');
+    expect(missingMainPackage(undefined, 'react')).toBe('react');
+  });
+
+  it('accepts a matching choice, and never questions TypeScript/JavaScript or Node.js', () => {
+    expect(missingMainPackage(nestApp, 'nest')).toBeUndefined();
+    expect(missingMainPackage({ devDependencies: { vue: '3.5.0' } }, 'vue')).toBeUndefined();
+    expect(missingMainPackage({}, 'ts-js')).toBeUndefined();
+    expect(missingMainPackage({}, 'node')).toBeUndefined();
   });
 });
 

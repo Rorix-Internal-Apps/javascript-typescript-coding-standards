@@ -31,7 +31,7 @@ export class VscodeSettingsService {
     return text;
   }
 
-  /** Package defaults whose value the project changed (for `standards doctor`). */
+  /** Package defaults whose value the project changed (for `npx @rorix/standards doctor`). */
   overridden(projectText: string, defaultsText: string): string[] {
     const project = parseJsonc(projectText);
     return Object.entries(parseJsonc(defaultsText))

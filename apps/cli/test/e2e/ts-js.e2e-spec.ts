@@ -19,7 +19,7 @@ describe('standards CLI help', () => {
     const { code, out } = runCli(cwd, 'check', '--help');
     expect(code).toBe(0);
     expect(out).toContain('--report-overrides');
-    expect(out).toContain('$ standards check --strict-protected');
+    expect(out).toContain('$ npx @rorix/standards check --strict-protected');
   });
 
   it('--version prints the version', () => {
@@ -29,12 +29,13 @@ describe('standards CLI help', () => {
   });
 });
 
-describe('standards init without a terminal', () => {
+describe('npx @rorix/standards init without a terminal', () => {
   const { run } = tempProject('standards-noterm-', { 'package.json': { name: 'noterm', private: true } });
 
   it('asks for --framework instead of guessing from package.json', () => {
     const { code, out } = run('init', '--no-install');
-    expect(out).toContain('pass --framework <ts-js|node|nest|react|next|vue|nuxt|angular|astro>');
+    expect(out).toContain("Can't ask which technology this project uses");
+    expect(out).toContain('Fix: add --framework, e.g. `npx @rorix/standards init --framework react` (choices: ts-js, node, nest, react, next, vue, nuxt, angular, astro).');
     expect(code).toBe(1);
   });
 });

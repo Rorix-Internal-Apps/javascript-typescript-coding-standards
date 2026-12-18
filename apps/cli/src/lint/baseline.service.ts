@@ -49,7 +49,7 @@ export class BaselineService {
 
   private async eslintCli(project: Project, args: string[]): Promise<{ code: number; output: string }> {
     const bin = binPath(this.fs, project.cwd, 'eslint');
-    if (!bin) throw new Error('eslint is not installed (run standards init).');
+    if (!bin) throw new Error("ESLint isn't installed in this project. Fix: run `npx @rorix/standards init`.");
     return this.process.run(bin, ['.', ...args], { cwd: project.cwd, quiet: true });
   }
 
@@ -57,7 +57,7 @@ export class BaselineService {
   async create(project: Project, rules: string[] = []): Promise<StepResult[]> {
     const { code, output } = await this.eslintCli(project, ['--fix', ...(rules.length ? rules.flatMap(r => ['--suppress-rule', r]) : ['--suppress-all'])]);
     if (!this.fs.exists(join(project.cwd, SUPPRESSIONS_FILE)) && code !== 0) {
-      return [{ name: 'Baseline', ok: false, summary: 'ESLint failed', details: output.trim() }];
+      return [{ name: 'Baseline', ok: false, summary: 'ESLint stopped with an error (shown above). Fix: correct what it names, then run this command again.', details: output.trim() }];
     }
     const after = await this.eslint.run(project);
     const left = countMessages(after.results);

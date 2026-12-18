@@ -1,5 +1,14 @@
 # @rorix/standards
 
+## 0.2.1
+
+### Patch Changes
+
+- Every warning and error now says what is wrong in plain words, followed by `Fix:` and what to do. Errors from ESLint itself (a missing package, an ESLint that is too old) are explained the same way.
+- Docs, help and messages always show commands as `npx @rorix/standards <command>`, and the `init` help examples describe the technology menu.
+- Require ESLint 10.1.0 or later. Earlier 10.x releases lack the bulk-suppressions API that `check`, `fix` and `baseline` use, so they failed with "Unknown options: applySuppressions". `init` now upgrades an older ESLint 10, and `doctor` reports it.
+- `init` checks the chosen technology against `package.json`: picking, say, Next.js in a project without `next` asks you to confirm and shows the list again on "no". With `--framework` or `--yes` it warns under **Action needed** instead. It never picks the technology for you.
+
 ## 0.2.0
 
 ### Minor Changes

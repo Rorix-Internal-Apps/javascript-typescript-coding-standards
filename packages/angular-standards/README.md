@@ -33,7 +33,7 @@ export default angularStandards();
 | Selectors | Components `app-*` (kebab-case), directives `app*` (camelCase), like `ng new` |
 | Templates | angular-eslint `templateRecommended` + `templateAccessibility` (off with `a11y: false`), for `.html` files and inline `template:` strings |
 | tsconfig | ts-js preset + the `ng new` options (`module: preserve`, `importHelpers`, `noPropertyAccessFromIndexSignature`, `noImplicitReturns`) + Angular strict mode (`strictTemplates`, `strictInjectionParameters`, `strictInputAccessModifiers`) |
-| Type check | `standards check` runs `ngc -p <tsconfig> --noEmit` for the app and spec configs, which also type-checks templates |
+| Type check | `npx @rorix/standards check` runs `ngc -p <tsconfig> --noEmit` for the app and spec configs, which also type-checks templates |
 | VS Code | `Angular.ng-template` recommended |
 
 ### Formatting templates

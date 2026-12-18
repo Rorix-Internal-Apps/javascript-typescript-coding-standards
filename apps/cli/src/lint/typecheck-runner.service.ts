@@ -40,7 +40,7 @@ export class TypecheckRunnerService {
     let errors = 0;
     for (const command of commands) {
       const bin = binPath(this.fs, project.cwd, command.bin);
-      if (!bin) return { name: 'TypeScript', ok: false, summary: `${command.bin} is not installed (run standards init)` };
+      if (!bin) return { name: 'TypeScript', ok: false, summary: `${command.bin} isn't installed, so type errors can't be checked. Fix: run \`npx @rorix/standards init\`.` };
       const { code, output } = await this.process.run(bin, command.args, { cwd: project.cwd, quiet: true });
       if (code !== 0) {
         errors += output.match(/error.{0,12}TS\d+/g)?.length ?? 0;
