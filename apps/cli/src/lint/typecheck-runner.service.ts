@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { FsService } from '../core/fs.service.js';
 import { binPath } from '../core/installed.js';
+import { LoggerService } from '../core/logger.service.js';
 import { ProcessService } from '../core/process.service.js';
 import type { Project, StepResult } from '../frameworks.js';
 import { TemplateService } from '../templates/template.service.js';
@@ -12,6 +13,7 @@ export class TypecheckRunnerService {
     private readonly fs: FsService,
     private readonly process: ProcessService,
     private readonly templates: TemplateService,
+    private readonly log: LoggerService,
   ) {}
 
   /**
@@ -36,17 +38,19 @@ export class TypecheckRunnerService {
     const commands = this.commands(project);
     if (!commands.length) return { name: 'TypeScript', ok: true, summary: 'skipped (no tsconfig.json)' };
     const labels = commands.map(c => c.label).join(', ');
+    const missing = commands.find(c => !binPath(this.fs, project.cwd, c.bin));
+    if (missing) return { name: 'TypeScript', ok: false, summary: `${missing.bin} isn't installed, so type errors can't be checked. Fix: run \`npx @rorix/standards init\`.` };
     const failures: string[] = [];
     let errors = 0;
-    for (const command of commands) {
-      const bin = binPath(this.fs, project.cwd, command.bin);
-      if (!bin) return { name: 'TypeScript', ok: false, summary: `${command.bin} isn't installed, so type errors can't be checked. Fix: run \`npx @rorix/standards init\`.` };
-      const { code, output } = await this.process.run(bin, command.args, { cwd: project.cwd, quiet: true });
-      if (code !== 0) {
-        errors += output.match(/error.{0,12}TS\d+/g)?.length ?? 0;
-        failures.push(output.trim());
+    await this.log.task(`Checking types with ${labels}`, async () => {
+      for (const command of commands) {
+        const { code, output } = await this.process.run(binPath(this.fs, project.cwd, command.bin) ?? command.bin, command.args, { cwd: project.cwd, quiet: true });
+        if (code !== 0) {
+          errors += output.match(/error.{0,12}TS\d+/g)?.length ?? 0;
+          failures.push(output.trim());
+        }
       }
-    }
+    }, { done: 'Type check finished' });
     return failures.length
       ? { name: 'TypeScript', ok: false, summary: `${String(errors || 'some')} error(s) (${labels})`, details: failures.join('\n') }
       : { name: 'TypeScript', ok: true, summary: `no errors (${labels})` };

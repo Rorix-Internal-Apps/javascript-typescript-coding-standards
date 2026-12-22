@@ -16,7 +16,7 @@ describe('standards CLI on an Astro project with React and Vue islands', () => {
     const init = runIn('init', '--yes', '--fix', ...packageArgs('astro', 'react', 'vue'));
     expect(init.out).toContain('Framework: astro → @rorix/standards/astro · islands: react, vue');
     expect(init.code).toBe(0);
-    expect(readFileSync(join(ctx.dir, 'eslint.config.mjs'), 'utf8')).toContain("astroStandards({ islands: ['react', 'vue'] })");
+    expect(readFileSync(join(ctx.dir, 'eslint.config.mjs'), 'utf8')).toContain("astroStandards({\n  islands: ['react', 'vue'],");
     const check = runIn('check');
     expect(check.out).toMatch(/ESLint\s+✔ 0 errors/);
     expect(check.out).toMatch(/TypeScript\s+✔ no errors \(astro check\)/);

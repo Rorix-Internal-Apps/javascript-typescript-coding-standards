@@ -54,7 +54,8 @@ describe('standards CLI on a fresh TypeScript project', () => {
     const { code, out } = run('init', '--yes', '--pm', 'npm', ...packageArgs('ts-js'));
     expect(out).toContain('installed @rorix/standards + ');
     expect(code).toBe(0);
-    expect(read('eslint.config.mjs')).toContain('tsJsStandards()');
+    expect(read('eslint.config.mjs')).toContain('export default tsJsStandards({\n');
+    expect(read('eslint.config.mjs')).toContain('  rules: {},\n');
     expect(JSON.parse(read('tsconfig.json'))).toEqual({ extends: '@rorix/standards/ts-js/tsconfig' });
     expect(read('.editorconfig')).toContain('root = true');
     expect(read('.vscode/settings.json')).toContain('source.fixAll.eslint');

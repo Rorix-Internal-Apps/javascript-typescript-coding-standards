@@ -5,7 +5,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, inject } from 'vitest';
 
-export const cli = fileURLToPath(new URL('../../dist/standards.js', import.meta.url));
+// The published entry point: it checks the Node.js version, then loads dist/standards.js.
+export const cli = fileURLToPath(new URL('../../bin/standards.js', import.meta.url));
 
 const version = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version;
 

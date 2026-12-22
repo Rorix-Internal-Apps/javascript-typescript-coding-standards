@@ -15,6 +15,7 @@ export const EXAMPLES: Record<string, string[]> = {
   ],
   check: [
     'npx @rorix/standards check',
+    'npx @rorix/standards check --all > eslint-report.txt       # every problem, in a file',
     'npx @rorix/standards check --report-overrides              # list rules your project changed',
     'npx @rorix/standards check --strict-protected              # fail if e.g. no-eval is off',
   ],

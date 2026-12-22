@@ -17,7 +17,7 @@ describe('standards CLI on a Nuxt project with @nuxt/eslint', () => {
     expect(init.out).toContain('Framework: nuxt → @rorix/standards/nuxt');
     expect(init.out).toContain('kept tsconfig.json (Nuxt generates');
     expect(init.code).toBe(0);
-    expect(readFileSync(join(ctx.dir, 'eslint.config.mjs'), 'utf8')).toContain('withNuxtStandards()');
+    expect(readFileSync(join(ctx.dir, 'eslint.config.mjs'), 'utf8')).toContain('export default withNuxtStandards({\n');
     const check = runIn('check');
     expect(check.out).toMatch(/ESLint\s+✔ 0 errors/);
     expect(check.out).toMatch(/TypeScript\s+✔ no errors \(nuxi typecheck\)/);

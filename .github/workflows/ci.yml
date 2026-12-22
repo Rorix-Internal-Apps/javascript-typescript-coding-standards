@@ -67,7 +67,7 @@ jobs:
             exit 1
           fi
           # What ends up in the published package: the CLI and the configs it bundles (tests excluded).
-          changed=$(git diff --name-only "origin/$BASE...HEAD" -- apps/cli/src apps/cli/scripts apps/cli/package.json apps/cli/tsup.config.ts apps/cli/tsconfig.build.json 'packages/*/src' 'packages/*/package.json' 'packages/*/tsconfig' 'packages/*/vscode' 'packages/*/vscode-overrides' 'packages/*/editorconfig' scripts/layer-files.mjs ':!*.spec.ts')
+          changed=$(git diff --name-only "origin/$BASE...HEAD" -- apps/cli/bin apps/cli/src apps/cli/scripts apps/cli/package.json apps/cli/tsup.config.ts apps/cli/tsconfig.build.json 'packages/*/src' 'packages/*/package.json' 'packages/*/tsconfig' 'packages/*/vscode' 'packages/*/vscode-overrides' 'packages/*/editorconfig' scripts/layer-files.mjs ':!*.spec.ts')
           [ -z "$changed" ] && exit 0
           version() { node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version"; }
           before=$(git show "origin/$BASE:apps/cli/package.json" | version)

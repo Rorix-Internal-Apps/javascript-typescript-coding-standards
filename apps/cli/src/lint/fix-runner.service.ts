@@ -1,10 +1,10 @@
 import { relative } from 'node:path';
 import { Injectable } from '@nestjs/common';
-import type { ESLint, Linter } from 'eslint';
+import type { Linter } from 'eslint';
 import { FsService } from '../core/fs.service.js';
 import type { Project, StepResult } from '../frameworks.js';
 import { unifiedDiff } from './diff.js';
-import { countMessages, EslintRunnerService } from './eslint-runner.service.js';
+import { byRule, countMessages, EslintRunnerService, topFiles } from './eslint-runner.service.js';
 
 export const FIX_TYPES = ['problem', 'suggestion', 'layout', 'directive'] as const;
 export type FixType = (typeof FIX_TYPES)[number];
@@ -57,25 +57,22 @@ export class FixRunnerService {
       {
         name: 'Still open',
         ok: run.ok,
-        summary: `${countMessages(run.results).text}${run.results.some(r => r.messages.length) ? ' (needs a developer)' : ''}`,
-        details: this.remaining(run.eslint, run.results),
+        summary: `${countMessages(run.results).text}${run.results.some(r => r.messages.length) ? ' that you need to fix by hand (see why above)' : ''}`,
+        details: this.whyOpen(byRule(run.eslint, run.results), topFiles(run.results, project.cwd)),
       },
     ];
   }
 
-  /** `rule: count  description (docs URL)`, most frequent first. */
-  private remaining(eslint: ESLint, results: ESLint.LintResult[]): string | undefined {
-    const byRule = new Map<string, number>();
-    for (const m of results.flatMap(r => r.messages)) byRule.set(m.ruleId ?? 'parse error', (byRule.get(m.ruleId ?? 'parse error') ?? 0) + 1);
-    if (!byRule.size) return undefined;
-    const meta = eslint.getRulesMetaForResults(results);
-    return [...byRule]
-      .sort((a, b) => b[1] - a[1])
-      .map(([rule, n]) => {
-        const docs = meta[rule]?.docs;
-        const hint = [docs?.description, docs?.url && `(${docs.url})`].filter(Boolean).join(' ');
-        return `  ${rule}: ${String(n)}${hint ? `  ${hint}` : ''}`;
-      })
-      .join('\n');
+  /** Why these weren't fixed automatically, and what to do: shown above the "Still open" line. */
+  private whyOpen(rules: string | undefined, files: string): string | undefined {
+    return rules && [
+      'Still open: these can\'t be fixed automatically, because the right change depends on what your code is meant to do.',
+      'For example, replacing `any` with the real type, or deciding whether an unused variable should be deleted or used.',
+      'By rule, most first (each link explains what the rule wants and how to fix it):',
+      rules,
+      `\n${files}`,
+      '\nFix: open these files in VS Code, where the ESLint extension marks each problem (some offer a quick fix), and work through one rule at a time from the top of the list. Run `npx @rorix/standards fix` again to check what\'s left.',
+      'To accept them for now so only new code must comply: `npx @rorix/standards baseline`.\n',
+    ].join('\n');
   }
 }

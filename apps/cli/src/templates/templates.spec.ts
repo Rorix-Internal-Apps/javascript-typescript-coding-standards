@@ -27,8 +27,8 @@ async function templates(files: Record<string, string>, confirm = false) {
 describe('templates', () => {
   it('renders the ESLint wrapper for a framework', () => {
     expect(eslintConfigTemplate('ts-js')).toContain("import { tsJsStandards } from '@rorix/standards/ts-js';");
-    expect(eslintConfigTemplate('ts-js')).toContain('export default tsJsStandards();');
-    expect(eslintConfigTemplate('astro', ['react', 'vue'])).toContain("export default astroStandards({ islands: ['react', 'vue'] });");
+    expect(eslintConfigTemplate('ts-js')).toContain("export default tsJsStandards({\n  // Your own rule settings go here and win over the standards, e.g. 'no-console': 'off'.\n  rules: {},\n});");
+    expect(eslintConfigTemplate('astro', ['react', 'vue'])).toContain("export default astroStandards({\n  islands: ['react', 'vue'],\n");
   });
 
   it('never overwrites without --force, and asks before replacing', async () => {
@@ -89,7 +89,7 @@ describe('templates', () => {
   it('leaves Nuxt tsconfig alone and wires the Nuxt ESLint config through withNuxt', async () => {
     const { service } = await templates({ 'tsconfig.json': '{ "files": [] }' });
     expect(await service.tsconfig({ ...project, framework: 'nuxt' }, {})).toMatch(/Nuxt generates/);
-    expect(eslintConfigTemplate('nuxt')).toContain('export default withNuxtStandards();');
+    expect(eslintConfigTemplate('nuxt')).toContain('export default withNuxtStandards({');
   });
 
   it('adds only missing scripts', async () => {

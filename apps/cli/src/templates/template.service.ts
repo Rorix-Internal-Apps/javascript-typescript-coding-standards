@@ -1,11 +1,12 @@
 import { join } from 'node:path';
+import { styleText } from 'node:util';
 import { Injectable } from '@nestjs/common';
 import { applyEdits, modify } from 'jsonc-parser';
 import { FsService } from '../core/fs.service.js';
 import { LoggerService } from '../core/logger.service.js';
 import { resolveFromProject } from '../core/project-require.js';
 import { PromptService } from '../core/prompt.service.js';
-import { configModule, factoryName, type Framework, type Island, PACKAGE, type Project } from '../frameworks.js';
+import { configFunction, configModule, type Framework, type Island, PACKAGE, type Project } from '../frameworks.js';
 import { VscodeSettingsService } from './vscode-settings.service.js';
 
 export const ESLINT_CONFIG_FILES = ['eslint.config.js', 'eslint.config.mjs', 'eslint.config.cjs', 'eslint.config.ts', 'eslint.config.mts', 'eslint.config.cts'];
@@ -23,11 +24,16 @@ export function lineDiff(before: string, after: string): string {
 }
 
 export function eslintConfigTemplate(f: Framework, islands: Island[] = []): string {
-  const docs = `// Defaults: https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/tree/main/packages/${f}-standards#readme`;
+  const docs = `// Defaults and every option: https://github.com/Rorix-Internal-Apps/javascript-typescript-coding-standards/tree/main/packages/${f}-standards#readme`;
+  // Shows where the project's own settings go, so overriding the standards needs no docs.
+  const options = [
+    ...(islands.length ? [`  islands: [${islands.map(i => `'${i}'`).join(', ')}],`] : []),
+    "  // Your own rule settings go here and win over the standards, e.g. 'no-console': 'off'.",
+    '  rules: {},',
+  ].join('\n');
   // Nuxt: our items go into Nuxt's generated withNuxt (or its CI fallback when .nuxt isn't prepared).
-  if (f === 'nuxt') return `import { withNuxtStandards } from '${configModule(f)}';\n\n${docs}\nexport default withNuxtStandards();\n`;
-  const options = islands.length ? `{ islands: [${islands.map(i => `'${i}'`).join(', ')}] }` : '';
-  return `import { ${factoryName(f)} } from '${configModule(f)}';\n\n${docs}\nexport default ${factoryName(f)}(${options});\n`;
+  const factory = configFunction(f);
+  return `import { ${factory} } from '${configModule(f)}';\n\n${docs}\nexport default ${factory}({\n${options}\n});\n`;
 }
 
 const JSON_FORMAT = { formattingOptions: { insertSpaces: true, tabSize: 2, eol: '\n' } };
@@ -55,7 +61,8 @@ export class TemplateService {
     }
     if (current === content) return `kept ${file} (already up to date)`;
     if (!opts.force) return `kept ${file} (it already exists; add --force to replace it)`;
-    this.log.info(`\n${file}:\n${lineDiff(current, content)}\n`);
+    const diff = lineDiff(current, content).split('\n').map(l => styleText(l.startsWith('-') ? 'red' : 'green', l)).join('\n');
+    this.log.info(`\n${file}:\n${diff}\n`);
     if (!(await this.prompt.confirm(`Replace ${file}?`, opts.yes))) return `kept ${file}`;
     this.fs.writeText(path, content);
     return `replaced ${file}`;
@@ -64,7 +71,12 @@ export class TemplateService {
   /** Writes eslint.config.mjs; with --force, replaces an existing config in place (e.g. create-vue's eslint.config.ts). */
   async eslintConfig(project: Project, opts: WriteOptions): Promise<string> {
     const existing = this.findEslintConfig(project.cwd);
-    return this.write(project.cwd, existing ?? 'eslint.config.mjs', eslintConfigTemplate(project.framework, project.islands), opts);
+    // A project's own config (create-vite, create-next-app, nest new) would leave the standards unused: in a terminal,
+    // offer to replace it right away (the diff is shown and the answer defaults to no) instead of asking for a re-run.
+    // --yes without --force never replaces it.
+    const own = existing !== undefined && !opts.yes && this.prompt.interactive && !this.fs.readText(join(project.cwd, existing))?.includes(configModule(project.framework));
+    if (own && !opts.force) this.log.info(`\nThis project already has its own ESLint config, ${existing}, so the standards wouldn't be applied. Replacing it applies them. Your current settings are removed, but you can put any of them back later under \`rules\` in the new file, where your settings win over the standards. If you answer no, you'll be shown how to add the standards to your own config instead.`);
+    return this.write(project.cwd, existing ?? 'eslint.config.mjs', eslintConfigTemplate(project.framework, project.islands), { ...opts, force: own || opts.force });
   }
 
   /** A solution-style tsconfig (Vite) only references other configs: `files: []` + `references`. */

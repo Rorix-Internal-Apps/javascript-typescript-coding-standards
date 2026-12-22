@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { styleText } from 'node:util';
 import { Command, CommandRunner, Option } from 'nest-commander';
 import { gtr, satisfies } from 'semver';
 import { FsService } from '../core/fs.service.js';
@@ -9,7 +10,7 @@ import { PromptService } from '../core/prompt.service.js';
 import { FrameworkDetectorService } from '../detection/framework-detector.service.js';
 import { PackageManagerService } from '../detection/package-manager.service.js';
 import { WorkspacesService } from '../detection/workspaces.service.js';
-import { configModule, FRAMEWORK_LABELS, FRAMEWORKS, type Framework, type Island, lintRunsEslint, missingMainPackage, PACKAGE, PACKAGE_MANAGERS, type PackageManager, type Project } from '../frameworks.js';
+import { configFunction, configModule, FRAMEWORK_LABELS, FRAMEWORKS, type Framework, type Island, lintRunsEslint, missingMainPackage, PACKAGE, PACKAGE_MANAGERS, type PackageManager, type Project } from '../frameworks.js';
 import { HardeningService } from '../hardening/hardening.service.js';
 import { FixRunnerService } from '../lint/fix-runner.service.js';
 import { TypecheckRunnerService } from '../lint/typecheck-runner.service.js';
@@ -75,28 +76,44 @@ export class InitCommand extends CommandRunner {
       await this.initOne(this.detector.detect(dir, { framework, islands, pm: o.pm }), o, root);
     }
     this.log.actions(this.actions);
-    this.log.info(`\nNext: commit the changes (including .vscode/) and run \`npx @rorix/standards check\`${o.fix ? '' : ' (`npx @rorix/standards fix` applies the formatting)'}.`);
+    const next = [
+      'Open the project in VS Code and install the recommended extensions when it asks (ESLint, EditorConfig): problems then show as you type, and files are formatted on save.',
+      'Run `npx @rorix/standards check` to see what the standards find.',
+      ...(o.fix ? [] : ['Run `npx @rorix/standards fix` to apply the safe fixes, formatting included.']),
+      'Commit the changes, including .vscode/, so your whole team gets the same setup.',
+    ];
+    this.log.info(`\n${styleText('green', 'Setup done.')} Next steps:\n${next.map((line, i) => `  ${String(i + 1)}. ${line}`).join('\n')}`);
+    this.log.info('Many problems in an existing project? `npx @rorix/standards baseline` accepts them for now, so only new code must follow the rules.');
   }
 
   private async initOne(project: Project, o: InitOptions, root: string): Promise<void> {
     const islands = project.islands?.length ? ` · islands: ${project.islands.join(', ')}` : '';
     this.log.info(`Framework: ${project.framework} → ${configModule(project.framework)}${islands} · package manager: ${project.pm}`);
 
+    this.log.steps((o.install !== false ? 2 : 0) + 1 + (o.fix ? 1 : 0));
     const done = [this.hardening.apply(project)];
     if (o.install !== false) done.push(...(await this.install(project, o.package ?? [PACKAGE])));
-    done.push(
+    // Not live: with --force, writing a file may first ask before replacing it.
+    done.push(...await this.log.task('Writing the config files', async () => [
       await this.templates.eslintConfig(project, o),
       await this.templates.tsconfig(project, o),
       await this.templates.editorconfig(project, o, root),
       ...this.templates.vscodeFiles(project, root),
       this.templates.scripts(project, this.typecheckScript(project)),
-    );
+    ], { done: 'Wrote the config files', live: false }));
     for (const line of done) this.log.success(line);
     // Outcomes that leave a decision to the user: a tsconfig that doesn't use the preset, no hardening.
     for (const line of done.filter(l => /^kept .*\badd "/.test(l) || l.startsWith('no install hardening'))) this.actions.push(this.label ? `${this.label}: ${line}` : line);
     const eslintFile = this.templates.findEslintConfig(project.cwd);
     if (eslintFile && !this.fs.readText(join(project.cwd, eslintFile))?.includes(configModule(project.framework))) {
-      this.warn(`${eslintFile} doesn't use ${configModule(project.framework)}, so the standards aren't applied yet. Fix: run \`npx @rorix/standards init --force\` (it shows the change and asks first).`);
+      const fn = configFunction(project.framework);
+      this.warn([
+        `${eslintFile} doesn't use ${configModule(project.framework)}, so the standards aren't applied yet. Fix: choose one:`,
+        `    • Keep your config and add the standards to it. In ${eslintFile}, import them and pass what the file exports today after \`{}\`; your settings then win over the standards:`,
+        `        import { ${fn} } from '${configModule(project.framework)}';`,
+        `        export default ${fn}({}, ...yourCurrentConfig);`,
+        '    • Or replace it with the standards\' config: run `npx @rorix/standards init --force` (it shows the change and asks first).',
+      ].join('\n'));
     }
     const scripts = this.fs.readJson<{ scripts?: Record<string, string> }>(join(project.cwd, 'package.json'))?.scripts;
     const lint = scripts?.lint;
@@ -156,12 +173,23 @@ export class InitCommand extends CommandRunner {
 
   /** Installs the standards package, then the tools its framework needs that are missing or out of range. */
   private async install(project: Project, specs: string[]): Promise<string[]> {
-    const add = async (list: string[], options?: { skipPeers: boolean }) => {
-      const { code } = await this.process.run(project.pm, this.pms.addDevArgs(project.pm, list, options), { cwd: project.cwd });
-      if (code !== 0) throw new Error(`${project.pm} couldn't install ${list.join(' ')} (its output is above). Fix: check your internet connection and access to the npm registry, then run \`npx @rorix/standards init\` again.`);
+    // The package manager's own output is shown only when it fails; the spinner and timer show it's working.
+    const add = async (what: string, list: string[], options?: { skipPeers: boolean }) => {
+      let output = '';
+      try {
+        await this.log.task(`Installing ${what} with ${project.pm}`, async () => {
+          const result = await this.process.run(project.pm, this.pms.addDevArgs(project.pm, list, options), { cwd: project.cwd, quiet: true });
+          output = result.output;
+          if (result.code !== 0) throw new Error(`${project.pm} failed`);
+        }, { done: `Installed ${what}` });
+      }
+      catch {
+        this.log.info(output.trim());
+        throw new Error(`${project.pm} couldn't install ${list.join(' ')} (its output is above). Fix: check your internet connection and access to the npm registry, then run \`npx @rorix/standards init\` again.`);
+      }
     };
     // Tools are resolved in the second step, once we can read the list and ranges from the installed package.
-    await add(specs, { skipPeers: true });
+    await add(PACKAGE, specs, { skipPeers: true });
     const manifest = this.fs.readJson<{ dependencies?: object; devDependencies?: object }>(join(project.cwd, 'package.json'));
     const declared = new Set(Object.keys({ ...manifest?.dependencies, ...manifest?.devDependencies }));
     // A tool another workspace package hoisted to the root isn't this package's: declare it here too.
@@ -177,8 +205,10 @@ export class InitCommand extends CommandRunner {
       }
     }
     // Some plugins still declare an older ESLint peer range (jsx-a11y: up to 9); npm would add its own ESLint for them.
-    if (needed.length) await add(needed.map(([peer, range]) => `${peer}@${range}`), { skipPeers: true });
-    return [`installed ${PACKAGE}${needed.length ? ` + ${String(needed.length)} tool(s) for ${FRAMEWORK_LABELS[project.framework]}` : ''}`];
+    const tools = `${String(needed.length)} tool(s) for ${FRAMEWORK_LABELS[project.framework]}`;
+    if (needed.length) await add(tools, needed.map(([peer, range]) => `${peer}@${range}`), { skipPeers: true });
+    else await this.log.task(`Checking the tools for ${FRAMEWORK_LABELS[project.framework]}`, () => Promise.resolve(), { done: `The tools for ${FRAMEWORK_LABELS[project.framework]} are already installed`, live: false });
+    return [`installed ${PACKAGE}${needed.length ? ` + ${tools}` : ''}`];
   }
 
   @Option({ flags: '--framework <name>', description: 'The technology, instead of asking', choices: [...FRAMEWORKS] })
