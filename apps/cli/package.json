@@ -1,6 +1,6 @@
 {
   "name": "@rorix/standards",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "ESLint, TypeScript and formatting standards for TypeScript/JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular and Astro, in one package with a CLI that installs only what your project uses. No Prettier.",
   "keywords": [
     "eslint",
@@ -37,7 +37,7 @@
     "node": ">=22.13"
   },
   "bin": {
-    "standards": "dist/standards.js"
+    "standards": "bin/standards.js"
   },
   "exports": {
     "./package.json": "./package.json",
@@ -52,6 +52,7 @@
     }
   },
   "files": [
+    "bin",
     "dist",
     "configs",
     "THIRD_PARTY_NOTICES.txt",
@@ -315,6 +316,7 @@
     "@types/semver": "7.8.0",
     "commander": "11.1.0",
     "eslint": "10.16.0",
+    "inquirer": "8.2.7",
     "jsonc-parser": "3.3.1",
     "nest-commander": "3.21.0",
     "reflect-metadata": "0.2.2",

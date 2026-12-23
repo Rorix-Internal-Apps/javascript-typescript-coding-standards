@@ -1,5 +1,17 @@
 # @rorix/standards
 
+## 0.3.0
+
+### Minor Changes
+
+- Commands show their progress: each step is numbered with a percentage (`[2/4 · 50%]`), and in a terminal a spinner and a ticking timer run while it works (installing, ESLint, the type check, recording a baseline), then ✔ or ✖ and how long it took. `init` shows the package manager's output only when an install fails. Progress goes to stderr, so `check --format json` output stays clean; in CI logs each step is one line when it starts and one when it ends.
+- Errors are shown in red and warnings in yellow, with their `Fix:` in bold. Colors are left out when the output isn't a terminal (CI logs, pipes) or `NO_COLOR` is set.
+- The technology menu is a list you move through with ↑/↓ and pick with Enter, instead of typing a number.
+- The `eslint.config.mjs` that `init` writes has a `rules: {}` section for your own settings, which win over the standards. When `init` offers to replace your own ESLint config, it says what you keep either way, and if you answer no it shows how to add the standards to your config (`export default reactStandards({}, ...yourCurrentConfig)`) instead of only pointing at `--force`.
+- Easier first run: `init` offers to replace a project's own ESLint config (Vite, Next.js, NestJS) on the spot, showing the change first, instead of asking you to run it again with `--force`; it ends with numbered next steps (VS Code extensions, `check`, `fix`, commit); and on a Node.js older than 22.13 every command says so and how to update, instead of failing with an import error. The READMEs gained a "Before you start" list.
+- `fix` explains the problems it leaves: instead of "(needs a developer)", it says why they can't be fixed automatically, lists them by rule with a link each, and says what to do next (VS Code, one rule at a time, or `baseline`).
+- `check` groups more than 50 problems by rule and lists the 10 files with the most, followed by next steps, instead of printing thousands of lines. `check --all` lists every problem, e.g. into a file: `npx @rorix/standards check --all > eslint-report.txt`.
+
 ## 0.2.1
 
 ### Patch Changes

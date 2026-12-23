@@ -7,7 +7,7 @@ import { FrameworkDetectorService } from '../detection/framework-detector.servic
 import { WorkspacesService } from '../detection/workspaces.service.js';
 import { configModule, exitCode, PACKAGE, type Project, type StepResult } from '../frameworks.js';
 import { BaselineService } from '../lint/baseline.service.js';
-import { EslintRunnerService } from '../lint/eslint-runner.service.js';
+import { EslintRunnerService, LIST_LIMIT } from '../lint/eslint-runner.service.js';
 import { OverrideReportService } from '../lint/override-report.service.js';
 import { TypecheckRunnerService } from '../lint/typecheck-runner.service.js';
 
@@ -15,6 +15,7 @@ interface CheckOptions {
   reportOverrides?: boolean;
   strictProtected?: boolean;
   format?: 'text' | 'json';
+  all?: boolean;
 }
 
 @Command({ name: 'check', description: 'Lint (formatting included) and type-check the project' })
@@ -52,7 +53,8 @@ export class CheckCommand extends CommandRunner {
     const preset = version ? `${configModule(project.framework)} (${PACKAGE}@${version})` : `${PACKAGE} not installed`;
     const json = o.format === 'json';
     if (!json) this.log.info(`Preset: ${preset}\n`);
-    const lint = await this.eslint.run(project);
+    this.log.steps(this.typecheck.commands(project).length ? 2 : 1);
+    const lint = await this.eslint.run(project, {}, ['.'], o.all);
     const baseline = this.baseline.statusStep(project);
     const results: StepResult[] = [lint, await this.typecheck.run(project), ...(baseline ? [{ ...baseline, details: undefined }] : [])];
     if (o.reportOverrides || o.strictProtected) {
@@ -77,6 +79,11 @@ export class CheckCommand extends CommandRunner {
   @Option({ flags: '--format <format>', description: 'Output format', choices: ['text', 'json'], defaultValue: 'text' })
   parseFormat(value: string): 'text' | 'json' {
     return value as 'text' | 'json';
+  }
+
+  @Option({ flags: '--all', description: `List every problem, even when there are more than ${String(LIST_LIMIT)}` })
+  parseAll(): boolean {
+    return true;
   }
 
   @Option({ flags: '--report-overrides', description: 'List rules that differ from the package defaults' })

@@ -8,7 +8,14 @@ ESLint, TypeScript and formatting standards for TypeScript/JavaScript, Node.js, 
 
 ## Quick start
 
-In your project folder:
+### Before you start
+
+- **Node.js 22.13 or newer** (check with `node --version`). On an older version the command stops and tells you to update.
+- Run it in your **project's folder**, where `package.json` is. In a monorepo, run it in the root: it sets up each package.
+- **Commit or stash your work first**, so you can review everything `init` changes with `git diff`.
+- The first time, `npx` asks `Ok to proceed? (y)`: press **y**.
+
+Then, in your project folder:
 
 ```sh
 npx @rorix/standards init
@@ -17,20 +24,21 @@ npx @rorix/standards init
 `init` asks which technology the project uses:
 
 ```text
-Which technology does this project use? Only its ESLint plugins and tools are installed.
-   1) TypeScript / JavaScript
-   2) Node.js
-   3) NestJS
-   4) React
-   5) Next.js
-   6) Vue
-   7) Nuxt
-   8) Angular
-   9) Astro
-Choose 1-9:
+? Which technology does this project use? Only its ESLint plugins and tools are installed. (Use arrow keys)
+  TypeScript / JavaScript
+  Node.js
+  NestJS
+❯ React
+  Next.js
+  Vue
+  Nuxt
+  Angular
+  Astro
 ```
 
-It installs `@rorix/standards` plus **only the ESLint plugins and tools that technology needs** (React gets the React plugins, Angular gets angular-eslint, and so on), and writes small files you can override: `eslint.config.mjs`, `tsconfig.json`, `.editorconfig`, `.vscode/`. Nothing is guessed from your `package.json`. In CI, pass the technology instead: `npx @rorix/standards init --framework react`.
+Move with ↑/↓ and press Enter.
+
+It installs `@rorix/standards` plus **only the ESLint plugins and tools that technology needs** (React gets the React plugins, Angular gets angular-eslint, and so on), and writes small files you can override: `eslint.config.mjs`, `tsconfig.json`, `.editorconfig`, `.vscode/`. If the project already has its own ESLint config (Vite, Next.js and NestJS projects do), `init` shows how it would change and asks before replacing it; if you say no, it shows how to add the standards to your own config instead ([Your own settings](apps/cli/README.md#your-own-settings)). Nothing is guessed from your `package.json`. In CI, pass the technology instead: `npx @rorix/standards init --framework react`.
 
 Then:
 
@@ -75,8 +83,8 @@ The rules for each technology are listed in its reference: [ts-js](./packages/ts
 | Command | What it does | Example |
 |---|---|---|
 | `npx @rorix/standards init` | Asks for the technology, installs `@rorix/standards` and that technology's tools, writes `eslint.config.mjs`, `tsconfig.json`, `.editorconfig`, `.vscode/`, install hardening and the `lint` / `lint:fix` / `typecheck` scripts. Never overwrites a file without `--force`. `--fix` also applies the formatting to your code. | `npx @rorix/standards init` |
-| `npx @rorix/standards check` | Runs ESLint (formatting included, baseline applied) and the type-checker. Exits 1 on errors. `--report-overrides`, `--strict-protected`, `--format json`. | `npx @rorix/standards check --report-overrides` |
-| `npx @rorix/standards fix` | Applies every safe auto-fix (formatting included), then lists what still needs a developer, with a hint per rule. `--dry-run` shows a diff. | `npx @rorix/standards fix --dry-run` |
+| `npx @rorix/standards check` | Runs ESLint (formatting included, baseline applied) and the type-checker. Exits 1 on errors. More than 50 problems are grouped by rule and file; `--all` lists each one. `--report-overrides`, `--strict-protected`, `--format json`. | `npx @rorix/standards check --report-overrides` |
+| `npx @rorix/standards fix` | Applies every safe auto-fix (formatting included), then lists the problems it can't fix automatically, why you have to fix them yourself, and a hint and link per rule. `--dry-run` shows a diff. | `npx @rorix/standards fix --dry-run` |
 | `npx @rorix/standards baseline` | Adopts the standards in an existing project: fixes what it can and records the remaining errors in `eslint-suppressions.json`, so only new code must comply. | `npx @rorix/standards baseline` |
 | `npx @rorix/standards explain <rule>` | Shows a rule's final setting, the default and the config blocks that set it. | `npx @rorix/standards explain no-console` |
 | `npx @rorix/standards doctor` | Checks the setup: Node version, package and tool versions, wrapper files, VS Code settings, install hardening, a leftover Prettier config. | `npx @rorix/standards doctor` |

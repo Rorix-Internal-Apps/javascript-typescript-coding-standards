@@ -4,10 +4,19 @@ ESLint, TypeScript and formatting standards for TypeScript/JavaScript, Node.js, 
 
 ## Quick start
 
+### Before you start
+
+- **Node.js 22.13 or newer** (check with `node --version`). On an older version the command stops and tells you to update.
+- Run it in your **project's folder**, where `package.json` is. In a monorepo, run it in the root: it sets up each package.
+- **Commit or stash your work first**, so you can review everything `init` changes with `git diff`.
+- The first time, `npx` asks `Ok to proceed? (y)`: press **y**.
+
 ```sh
 npx @rorix/standards init    # asks which technology the project uses
 npx @rorix/standards check
 ```
+
+`init` ends with numbered next steps: install the recommended VS Code extensions, run `check` and `fix`, and commit.
 
 `init` asks for the technology (TypeScript / JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular or Astro), installs `@rorix/standards` plus that technology's ESLint plugins and tools, and writes an `eslint.config.mjs` that uses its config:
 
@@ -35,13 +44,34 @@ Each config's rules and options: [ts-js](https://github.com/Rorix-Internal-Apps/
 
 Every ESLint plugin is an **optional** dependency of this package, so installing it downloads none of them; `init` installs the ones for your technology. Using a config without its plugins fails with "Cannot find package", and `npx @rorix/standards doctor` lists what's missing.
 
+## Your own settings
+
+`init` writes an `eslint.config.mjs` with a place for your own rules. They win over the standards:
+
+```js
+export default reactStandards({
+  // Your own rule settings go here and win over the standards, e.g. 'no-console': 'off'.
+  rules: { 'no-console': 'off', '@typescript-eslint/no-explicit-any': 'warn' },
+});
+```
+
+Settings for some files only go after it, as extra config blocks: `reactStandards({ rules: {} }, { files: ['src/legacy/**'], rules: { '@typescript-eslint/no-explicit-any': 'off' } })`.
+
+**Keeping your own ESLint config instead?** If you answer no when `init` offers to replace it, add the standards to it yourself and pass what it exports today after `{}`. Your settings then win:
+
+```js
+import { reactStandards } from '@rorix/standards/react';
+
+export default reactStandards({}, ...yourCurrentConfig);
+```
+
 ## Commands
 
 | Command | What it does |
 |---|---|
 | [`npx @rorix/standards init`](#init) | Asks for the technology, then sets the project up: install hardening, `@rorix/standards` and that technology's tools, wrapper files, VS Code settings, scripts |
 | [`npx @rorix/standards check`](#check) | Runs ESLint (formatting included) and the type-checker; exits 1 on errors |
-| [`npx @rorix/standards fix`](#fix) | Applies every safe auto-fix, then lists what still needs a developer |
+| [`npx @rorix/standards fix`](#fix) | Applies every safe auto-fix, then explains what's left for you to fix |
 | [`npx @rorix/standards baseline`](#baseline) | Adopts the standards in an existing project: fixes what it can, records the remaining errors so only new code must comply |
 | [`npx @rorix/standards explain <rule>`](#explain) | Shows a rule's final setting, the package default and the config blocks that set it |
 | [`npx @rorix/standards doctor`](#doctor) | Verifies the setup and points at anything missing or out of range |
@@ -50,9 +80,9 @@ Every ESLint plugin is an **optional** dependency of this package, so installing
 
 ### `init`
 
-Asks which technology the project uses: a numbered list (TypeScript / JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular, Astro); for Astro it also asks whether you use React or Vue components (islands). Nothing is guessed from `package.json`. `--framework` (and `--island`) answer instead, and are required without a terminal (CI). If `package.json` lacks the chosen technology's main package (`next` for Next.js, `@nestjs/core` for NestJS, `react`, `vue`, `nuxt`, `@angular/core`, `astro`), `init` asks you to confirm and shows the list again on "no"; with `--framework` or `--yes` it warns under **Action needed** instead. Running `init` again keeps the technology your `eslint.config.*` already uses. The package manager is detected (`packageManager` field, then lockfile).
+Asks which technology the project uses: a list you move through with ↑/↓ and pick with Enter (TypeScript / JavaScript, Node.js, NestJS, React, Next.js, Vue, Nuxt, Angular, Astro); for Astro it also asks whether you use React or Vue components (islands). Nothing is guessed from `package.json`. `--framework` (and `--island`) answer instead, and are required without a terminal (CI). If `package.json` lacks the chosen technology's main package (`next` for Next.js, `@nestjs/core` for NestJS, `react`, `vue`, `nuxt`, `@angular/core`, `astro`), `init` asks you to confirm and shows the list again on "no"; with `--framework` or `--yes` it warns under **Action needed** instead. Running `init` again keeps the technology your `eslint.config.*` already uses. The package manager is detected (`packageManager` field, then lockfile).
 
-Then, in this order: writes install hardening, installs `@rorix/standards` and the tools its technology needs that are missing or out of range, writes `eslint.config.mjs`, adds `extends` to `tsconfig.json` (or creates it), writes `.editorconfig`, merges `.vscode/settings.json` and `extensions.json`, and adds `lint`, `lint:fix` and `typecheck` scripts that don't exist yet.
+Then, in this order: writes install hardening, installs `@rorix/standards` and the tools its technology needs that are missing or out of range, writes `eslint.config.mjs` (if the project already has its own ESLint config, it shows how that file would change and asks before replacing it; if you say no, it keeps your file and shows how to add the standards to it, see [Your own settings](#your-own-settings); with `--yes`, only `--force` replaces it), adds `extends` to `tsconfig.json` (or creates it), writes `.editorconfig`, merges `.vscode/settings.json` and `extensions.json`, and adds `lint`, `lint:fix` and `typecheck` scripts that don't exist yet.
 
 It ends with an **Action needed** block that repeats everything you should act on (a leftover ESLint config, a `lint` script that doesn't run ESLint, a TypeScript version it had to change, a tsconfig that doesn't use the preset, problems `--fix` couldn't fix), so nothing is lost in the package manager's install output. In a monorepo, each item names its package.
 
@@ -84,6 +114,7 @@ Runs the project's own ESLint over the whole project (code, Markdown, YAML, form
 
 | Option | What it does |
 |---|---|
+| `--all` | Lists every problem. Without it, more than 50 are grouped by rule, with the 10 files that have the most and what to do next. To read them all in VS Code: `npx @rorix/standards check --all > eslint-report.txt` |
 | `--report-overrides` | Lists every rule your project changed compared to the package defaults (`+` added, `~` changed, `-` turned off) and the config block that set it |
 | `--strict-protected` | Exits 1 when a protected rule (`no-eval`, `no-new-func`, `no-implied-eval`, `react-hooks/rules-of-hooks`...) is turned off |
 | `--format <text\|json>` | `json` prints one JSON document (steps and every problem with file, line, rule) for CI and tools |
@@ -97,7 +128,7 @@ npx @rorix/standards check --format json > lint-report.json
 
 ### `fix`
 
-Runs ESLint with safe auto-fixes (formatting included) and writes the files. ESLint *suggestions* (changes that may alter behaviour) are never applied; they stay as editor quick fixes. Ends with the files changed and the problems left, grouped by rule, each with a one-line hint and link from the rule's docs.
+Runs ESLint with safe auto-fixes (formatting included) and writes the files. ESLint *suggestions* (changes that may alter behaviour) are never applied; they stay as editor quick fixes. Ends with the files changed and the problems left: why they can't be fixed automatically (the right change depends on what your code is meant to do), then grouped by rule, each with a one-line hint and link from the rule's docs, and what to do next.
 
 | Option | What it does |
 |---|---|

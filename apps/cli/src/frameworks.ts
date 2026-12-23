@@ -44,6 +44,9 @@ export const PACKAGE = '@rorix/standards';
 export const configModule = (f: Framework): string => `${PACKAGE}/${f}`;
 export const factoryName = (f: Framework): string => `${f.replace(/-(\w)/g, (_, c: string) => c.toUpperCase())}Standards`;
 
+/** The function a project's eslint.config.* calls: Nuxt's wraps Nuxt's generated config. */
+export const configFunction = (f: Framework): string => (f === 'nuxt' ? 'withNuxtStandards' : factoryName(f));
+
 /** UI frameworks an Astro project uses for islands. */
 export type Island = 'react' | 'vue';
 

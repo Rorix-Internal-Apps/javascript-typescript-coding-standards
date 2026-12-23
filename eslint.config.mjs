@@ -7,7 +7,7 @@ export default tsJsStandards(
   },
   {
     name: 'repo/scripts',
-    files: ['**/scripts/**/*.mjs'],
+    files: ['**/scripts/**/*.mjs', 'apps/cli/bin/*.js'],
     languageOptions: { globals: { URL: 'readonly', console: 'readonly', process: 'readonly' } },
   },
 );

@@ -2,6 +2,7 @@ import { join } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { FsService } from '../core/fs.service.js';
 import { binPath } from '../core/installed.js';
+import { LoggerService } from '../core/logger.service.js';
 import { ProcessService } from '../core/process.service.js';
 import type { Project, StepResult } from '../frameworks.js';
 import { countMessages, EslintRunnerService, SUPPRESSIONS_FILE } from './eslint-runner.service.js';
@@ -26,6 +27,7 @@ export class BaselineService {
     private readonly fs: FsService,
     private readonly process: ProcessService,
     private readonly eslint: EslintRunnerService,
+    private readonly log: LoggerService,
   ) {}
 
   status(project: Project): BaselineStatus | undefined {
@@ -55,7 +57,12 @@ export class BaselineService {
 
   /** Fixes what can be fixed, then suppresses the remaining errors (all, or only `rules`). */
   async create(project: Project, rules: string[] = []): Promise<StepResult[]> {
-    const { code, output } = await this.eslintCli(project, ['--fix', ...(rules.length ? rules.flatMap(r => ['--suppress-rule', r]) : ['--suppress-all'])]);
+    this.log.steps(2);
+    const { code, output } = await this.log.task(
+      'Fixing what ESLint safely can and recording the remaining errors as accepted',
+      () => this.eslintCli(project, ['--fix', ...(rules.length ? rules.flatMap(r => ['--suppress-rule', r]) : ['--suppress-all'])]),
+      { done: 'Recorded the remaining errors' },
+    );
     if (!this.fs.exists(join(project.cwd, SUPPRESSIONS_FILE)) && code !== 0) {
       return [{ name: 'Baseline', ok: false, summary: 'ESLint stopped with an error (shown above). Fix: correct what it names, then run this command again.', details: output.trim() }];
     }
@@ -77,7 +84,8 @@ export class BaselineService {
   /** Removes suppressions for problems that are gone. */
   async prune(project: Project): Promise<StepResult[]> {
     const before = this.status(project)?.total ?? 0;
-    const { code, output } = await this.eslintCli(project, ['--prune-suppressions']);
+    this.log.steps(1);
+    const { code, output } = await this.log.task('Removing accepted errors that are already fixed', () => this.eslintCli(project, ['--prune-suppressions']), { done: 'Removed the accepted errors you\'ve fixed since' });
     const after = this.status(project)?.total ?? 0;
     return [{ name: 'Baseline', ok: code === 0 || before > after, summary: `pruned ${String(before - after)} suppression(s), ${String(after)} left`, details: code === 0 ? undefined : output.trim() || undefined }];
   }
